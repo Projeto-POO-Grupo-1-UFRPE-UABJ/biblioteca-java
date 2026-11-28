@@ -1,14 +1,17 @@
 package telas;
 
+import gerenciadores.FiltroLivros;
 import gerenciadores.GerenciadorLivros;
 import modelos.Livro;
+
+import java.sql.SQLException;
+import java.util.ArrayList;
+
 import excecoes.*;
 import javax.swing.*;
 import javax.swing.table.*;
 import java.awt.*;
 import java.awt.event.*;
-import java.sql.SQLException;
-import java.util.ArrayList;
 
 public class TelaLivros extends JFrame implements ActionListener {
     JPanel linha1Caixas = new JPanel(new BorderLayout(5, 0));
@@ -33,7 +36,8 @@ public class TelaLivros extends JFrame implements ActionListener {
     private final JTextField campoTitulo = new JTextField(80);
     private final JTextField campoAutor = new JTextField(40);
     private final JTextField campoISBN = new JTextField(20);
-    private final JTextField campoExemplares = new JTextField(5);
+    private final SpinnerNumberModel modeloSpinner = new SpinnerNumberModel(0, 0, 99999, 1);
+    private final JSpinner campoExemplares = new JSpinner(modeloSpinner);
 
     private final JMenuItem itemEditar = new JMenuItem("Editar");
     private final JMenuItem itemRemover = new JMenuItem("Remover");
@@ -42,6 +46,8 @@ public class TelaLivros extends JFrame implements ActionListener {
     private final JButton botaoCadastrar = new JButton("Cadastrar");
     private final JButton botaoLimpar = new JButton("Limpar");
     private final JButton botaoBuscar = new JButton("Buscar");
+
+    private final JComboBox<FiltroLivros> comboFiltro = new JComboBox<>(FiltroLivros.values());
 
     public TelaLivros() throws SQLException {
         this(1150, 800, null, JFrame.NORMAL);
@@ -71,6 +77,23 @@ public class TelaLivros extends JFrame implements ActionListener {
         botaoLimpar.addActionListener(this);
         painelBotoes.add(botaoBuscar);
         botaoBuscar.addActionListener(this);
+
+        painelBotoes.add(comboFiltro);
+        comboFiltro.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                try {
+                    atualizarTabela(GerenciadorLivros.filtrarLivros((FiltroLivros) comboFiltro.getSelectedItem()));
+                } catch (SQLException ex) {
+                    Utilidades.mensagemErro(
+                            TelaLivros.this,
+                            "Erro ao conectar com o banco de dados: " + ex.getMessage(),
+                            "Erro de Conexão"
+                    );
+                }
+            }
+        });
+
 
         painelMeio.add(linha1Caixas);
         painelMeio.add(linha2Caixas);
@@ -122,7 +145,7 @@ public class TelaLivros extends JFrame implements ActionListener {
                 editar(idLivro);
 
             } else if(e.getSource() == itemRemover) {
-                if(Utilidades.confirmarAcao(this, "Tem certeza que deseja apagar o livro de ID " + idLivro + "?", "Confirmar Exclusão")) {
+                if(Utilidades.confirmarAcao(this, "Tem certeza que deseja apagar o livro de ID " + idLivro + "?\nEsta ação é irreversível.", "Confirmar Exclusão")) {
                     try {
                         remover(idLivro);
                     } catch (SQLException | RegistroNaoEncontradoException ex) {
@@ -155,14 +178,30 @@ public class TelaLivros extends JFrame implements ActionListener {
         }
 
         if (e.getSource() == botaoCadastrar){
-            //todo: implementar método de cadastramento
-            System.out.println("cadastrando o livro tal...");
+            try {
+                cadastrar(campoTitulo.getText(), campoAutor.getText(), campoISBN.getText() , (int) campoExemplares.getValue());
+
+            } catch (OperacaoInvalidaException ex) {
+                Utilidades.mensagemAviso(
+                        this,
+                        ex.getMessage(),
+                        "Operação não permitida"
+                        );
+
+            } catch (SQLException ex) {
+                Utilidades.mensagemErro(
+                        this,
+                        "Erro ao conectar com o banco de dados: " + ex.getMessage(),
+                        "Erro de Conexão"
+                );
+            }
 
         } else if (e.getSource() == botaoLimpar) {
             campoTitulo.setText("");
             campoAutor.setText("");
             campoISBN.setText("");
-            campoExemplares.setText("");
+            campoExemplares.setValue(0);
+            comboFiltro.setSelectedIndex(0);
 
         } else if (e.getSource() == botaoBuscar) {
             //todo: implementar método de busca que vai voltar a linha selecionada
@@ -187,10 +226,9 @@ public class TelaLivros extends JFrame implements ActionListener {
         }
     }
 
-    private void cadastrar(Livro livro) throws SQLException {
-        // TODO: implemntar a logica de cadastro quando o GerenciadorLivros for criado
-        //  atualizar o resto tbm para deixar de usar o DAO diretamente
-        atualizarTabela(GerenciadorLivros.getLivros());
+    private void cadastrar(String titulo, String autor, String isbn, int totalExemplares) throws SQLException, OperacaoInvalidaException {
+        GerenciadorLivros.cadastrarLivro(titulo, autor, isbn, totalExemplares);
+        atualizarTabela(GerenciadorLivros.filtrarLivros((FiltroLivros) comboFiltro.getSelectedItem()));
     }
 
     private void remover(int id) throws SQLException, RegistroNaoEncontradoException, OperacaoInvalidaException {
@@ -246,7 +284,7 @@ public class TelaLivros extends JFrame implements ActionListener {
                     try {
                         int novoEstoque = (Integer) campoEstoque.getValue();
                         GerenciadorLivros.editarLivro(idLivro, campoTitulo.getText(), campoAutor.getText(), campoISBN.getText(), novoEstoque);
-                        atualizarTabela(GerenciadorLivros.getLivros());
+                        atualizarTabela(GerenciadorLivros.filtrarLivros((FiltroLivros) comboFiltro.getSelectedItem()));
                         popup.dispose();
                         Utilidades.mensagemInformacao(TelaLivros.this, "Livro atualizado com sucesso!", "Sucesso");
 

@@ -32,7 +32,7 @@ public class GerenciadorLivros {
         validarDados(titulo, autor, isbn);
  
         if (totalExemplares <= 0) {
-            throw new OperacaoInvalidaException("O número de exemplares deve ser maior que zero.");
+            throw new OperacaoInvalidaException("A quantidade de estoque não pode ser negativa.");
         }
  
         validarIsbnLivre(isbn, -1);
@@ -134,5 +134,43 @@ public class GerenciadorLivros {
                 throw new OperacaoInvalidaException("Já existe um livro cadastrado com o ISBN " + isbn.trim() + ".");
             }
         }
+    }
+
+    public static ArrayList<Livro> filtrarLivros(FiltroLivros filtro) throws SQLException {
+        ArrayList<Livro> todos = getLivros();
+
+        if (filtro == null || filtro == FiltroLivros.TODOS) {
+            return todos;
+        }
+
+        ArrayList<Livro> livros = new ArrayList<>();
+
+        switch (filtro) {
+            case DISPONIVEIS:
+                for(Livro livro : todos) {
+                    if(livro.temExemplar()) {
+                        livros.add(livro);
+                    }
+                }
+                return livros;
+
+            case INDISPONIVEIS:
+                for(Livro livro : todos) {
+                    if(!livro.temExemplar()) {
+                        livros.add(livro);
+                    }
+                }
+                return livros;
+
+            case EMPRESTADOS:
+                for(Livro livro : todos) {
+                    if(livro.getTotalExemplares() != livro.getExemplaresDisponiveis()) {
+                        livros.add(livro);
+                    }
+                }
+                return livros;
+        }
+
+        return livros;
     }
 }
