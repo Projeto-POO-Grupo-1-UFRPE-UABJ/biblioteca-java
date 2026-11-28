@@ -42,15 +42,26 @@ public class GerenciadorLivros {
         return livro;
     }
 
-    public static void editarLivro(int id, String titulo, String autor, String isbn) throws RegistroNaoEncontradoException, OperacaoInvalidaException, SQLException {
+    public static void editarLivro(int id, String titulo, String autor, String isbn, int totalExemplares) throws RegistroNaoEncontradoException, OperacaoInvalidaException, SQLException {
         Livro livro = buscarLivro(id);
  
         validarDados(titulo, autor, isbn);
         validarIsbnLivre(isbn, id);
+
+        if (totalExemplares < 0) {
+            throw new OperacaoInvalidaException("O estoque não pode ser negativo.");
+        }
+
+        int emprestados = livro.getTotalExemplares() - livro.getExemplaresDisponiveis();
+        if (totalExemplares < emprestados) {
+            throw new OperacaoInvalidaException("O novo estoque (" + totalExemplares + ") não pode ser menor que a quantidade de livros emprestados (" + emprestados + ").");
+        }
  
         livro.setTitulo(titulo.trim());
         livro.setAutor(autor.trim());
         livro.setIsbn(isbn.trim());
+        livro.setTotalExemplares(totalExemplares);
+        livro.setExemplaresDisponiveis(totalExemplares - emprestados);
  
         LivroDAO.atualizar(livro);
     }

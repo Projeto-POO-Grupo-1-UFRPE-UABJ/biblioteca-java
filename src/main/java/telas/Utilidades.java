@@ -96,7 +96,7 @@ public class Utilidades {
         }
     }
 
-    public static JPanel criarCaixa(String titulo, JTextField campo) {
+    public static JPanel criarCaixa(String titulo, JComponent campo) {
         JPanel bloco = new JPanel(new BorderLayout(0, 4));
         bloco.setOpaque(false);
 

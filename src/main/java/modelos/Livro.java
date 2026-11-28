@@ -63,6 +63,14 @@ public class Livro {
     public void setIsbn (String isbn) {
         this.isbn = isbn;
     }
+
+    public void setTotalExemplares(int totalExemplares) {
+        this.totalExemplares = totalExemplares;
+    }
+
+    public void setExemplaresDisponiveis(int exemplaresDisponiveis) {
+        this.exemplaresDisponiveis = exemplaresDisponiveis;
+    }
     
     public boolean temExemplar() {
         if (exemplaresDisponiveis > 0) {

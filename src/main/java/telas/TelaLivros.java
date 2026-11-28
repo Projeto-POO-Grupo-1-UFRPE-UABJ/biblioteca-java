@@ -1,9 +1,8 @@
 package telas;
 
-import dao.LivroDAO;
-import excecoes.RegistroNaoEncontradoException;
+import gerenciadores.GerenciadorLivros;
 import modelos.Livro;
-
+import excecoes.*;
 import javax.swing.*;
 import javax.swing.table.*;
 import java.awt.*;
@@ -12,8 +11,6 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 
 public class TelaLivros extends JFrame implements ActionListener {
-    LivroDAO livroDAO = new LivroDAO();
-
     JPanel linha1Caixas = new JPanel(new BorderLayout(5, 0));
     JPanel linha2Caixas = new JPanel(new BorderLayout(5, 0));
     JPanel linha2DireitaCaixas = new JPanel(new FlowLayout(FlowLayout.RIGHT, 15, 0));
@@ -101,7 +98,7 @@ public class TelaLivros extends JFrame implements ActionListener {
 
         tabela.setRowHeight(28);
         tabela.setIntercellSpacing(new Dimension(8, 1));
-        atualizarTabela(livroDAO.listar());
+        atualizarTabela(GerenciadorLivros.getLivros());
 
         itemEditar.addActionListener(this);
         itemRemover.addActionListener(this);
@@ -128,7 +125,7 @@ public class TelaLivros extends JFrame implements ActionListener {
                 if(Utilidades.confirmarAcao(this, "Tem certeza que deseja apagar o livro de ID " + idLivro + "?", "Confirmar Exclusão")) {
                     try {
                         remover(idLivro);
-                    } catch (SQLException ex) {
+                    } catch (SQLException | RegistroNaoEncontradoException ex) {
                         if (ex.getMessage() != null && ex.getMessage().contains("FOREIGN KEY constraint failed")) {
                             Utilidades.mensagemAviso(
                                     this,
@@ -142,6 +139,12 @@ public class TelaLivros extends JFrame implements ActionListener {
                                     "Erro de Conexão"
                             );
                         }
+                    } catch (OperacaoInvalidaException ex) {
+                        Utilidades.mensagemAviso(
+                                this,
+                                ex.getMessage(),
+                                "Operação não permitida"
+                        );
                     }
                 }
             } else if(e.getSource() == itemListarEmprestimos) {
@@ -187,11 +190,11 @@ public class TelaLivros extends JFrame implements ActionListener {
     private void cadastrar(Livro livro) throws SQLException {
         // TODO: implemntar a logica de cadastro quando o GerenciadorLivros for criado
         //  atualizar o resto tbm para deixar de usar o DAO diretamente
-        atualizarTabela(livroDAO.listar());
+        atualizarTabela(GerenciadorLivros.getLivros());
     }
 
-    private void remover(int id) throws SQLException {
-        livroDAO.remover(id);
+    private void remover(int id) throws SQLException, RegistroNaoEncontradoException, OperacaoInvalidaException {
+        GerenciadorLivros.removerLivro(id);
         Utilidades.mensagemInformacao(this, "O livro foi removido com sucesso!", "SUCESSO");
     }
 
@@ -212,7 +215,8 @@ public class TelaLivros extends JFrame implements ActionListener {
             JTextField campoTitulo = new JTextField(titulo);
             JTextField campoAutor = new JTextField(autor);
             JTextField campoISBN = new JTextField(isbn);
-            JTextField campoEstoque = new JTextField(String.valueOf(estoque));
+            SpinnerNumberModel modeloSpinner = new SpinnerNumberModel(Integer.parseInt(estoque), 0, 99999, 1);
+            JSpinner campoEstoque = new JSpinner(modeloSpinner);
 
             JPanel campos = new JPanel(new GridLayout(4, 1, 0, 8));
             campos.setBorder(BorderFactory.createEmptyBorder(15, 15, 5, 15));
@@ -240,10 +244,9 @@ public class TelaLivros extends JFrame implements ActionListener {
                 @Override
                 public void actionPerformed(ActionEvent e) {
                     try {
-                        //todo: falta verificar se o novo estoque é menor que os disponiveis para não acabar dando problema
-                        int disponiveis = livroDAO.buscarPorId(idLivro).getExemplaresDisponiveis();
-                        livroDAO.atualizar(new Livro(idLivro, campoTitulo.getText(), campoAutor.getText(), campoISBN.getText(), Integer.parseInt(campoEstoque.getText()), disponiveis));
-                        atualizarTabela(livroDAO.listar());
+                        int novoEstoque = (Integer) campoEstoque.getValue();
+                        GerenciadorLivros.editarLivro(idLivro, campoTitulo.getText(), campoAutor.getText(), campoISBN.getText(), novoEstoque);
+                        atualizarTabela(GerenciadorLivros.getLivros());
                         popup.dispose();
                         Utilidades.mensagemInformacao(TelaLivros.this, "Livro atualizado com sucesso!", "Sucesso");
 
@@ -252,6 +255,9 @@ public class TelaLivros extends JFrame implements ActionListener {
 
                     } catch (RegistroNaoEncontradoException ex) {
                         throw new RuntimeException(ex);
+
+                    } catch (OperacaoInvalidaException ex) {
+                        Utilidades.mensagemErro(TelaLivros.this, ex.getMessage(), "Operação Inválida");
                     }
                 }
             });

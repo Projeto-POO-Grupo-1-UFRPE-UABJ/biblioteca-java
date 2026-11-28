@@ -196,7 +196,7 @@ public class BibliotecaApp {
         String autor = lerTextoOuManter("Autor", livro.getAutor());
         String isbn = lerTextoOuManter("ISBN", livro.getIsbn());
 
-        GerenciadorLivros.editarLivro(livro.getId(), titulo, autor, isbn);
+        GerenciadorLivros.editarLivro(livro.getId(), titulo, autor, isbn, livro.getTotalExemplares());
         System.out.println("\nLivro atualizado com sucesso!\n");
     } catch (RegistroNaoEncontradoException | OperacaoInvalidaException e) {
         System.out.println("\nNão foi possível editar:\n" + e.getMessage() + "\n");
