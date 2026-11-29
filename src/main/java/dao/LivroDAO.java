@@ -38,19 +38,33 @@ public class LivroDAO {
         return livro;
     }
 
-    public static ArrayList<Livro> buscarPorTitulo(String termo) throws SQLException {
-        String sql = "SELECT id, titulo, autor, isbn, total_exemplares, exemplares_disponiveis FROM livro WHERE titulo LIKE ?";
+    public static ArrayList<Livro> buscar(Integer id, String titulo, String autor, String isbn) throws SQLException {
+        String sql = "SELECT * FROM livro WHERE (? IS NULL OR id = ?) " +
+                "AND LOWER(titulo) LIKE ? " +
+                "AND LOWER(autor) LIKE ? " +
+                "AND REPLACE(REPLACE(LOWER(isbn), '-', ''), ' ', '') LIKE ?";
+
         ArrayList<Livro> livros = new ArrayList<>();
 
         try (Connection conexao = Conexao.conectar();
-                PreparedStatement declaracao = conexao.prepareStatement(sql)) {
+             PreparedStatement declaracao = conexao.prepareStatement(sql)) {
 
-            declaracao.setString(1, "%" + termo + "%");
+            declaracao.setObject(1, id);
+            declaracao.setObject(2, id);
+            declaracao.setString(3, "%" + (titulo == null ? "" : titulo.trim().toLowerCase()) + "%");
+            declaracao.setString(4, "%" + (autor == null ? "" : autor.trim().toLowerCase()) + "%");
+            declaracao.setString(5, "%" + (isbn == null ? "" : isbn.trim().toLowerCase().replace("-", "").replace(" ", "")) + "%");
 
             try (ResultSet rs = declaracao.executeQuery()) {
                 while (rs.next()) {
-                    livros.add(new Livro(rs.getInt("id"), rs.getString("titulo"), rs.getString("autor"),
-                            rs.getString("isbn"), rs.getInt("total_exemplares"), rs.getInt("exemplares_disponiveis")));
+                    livros.add(new Livro(
+                            rs.getInt("id"),
+                            rs.getString("titulo"),
+                            rs.getString("autor"),
+                            rs.getString("isbn"),
+                            rs.getInt("total_exemplares"),
+                            rs.getInt("exemplares_disponiveis")
+                    ));
                 }
             }
         }

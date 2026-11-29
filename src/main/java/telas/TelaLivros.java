@@ -14,6 +14,8 @@ import java.awt.*;
 import java.awt.event.*;
 
 public class TelaLivros extends JFrame implements ActionListener {
+    private ArrayList<Livro> resultadosBusca = null;
+
     JPanel linha1Caixas = new JPanel(new BorderLayout(5, 0));
     JPanel linha2Caixas = new JPanel(new BorderLayout(5, 0));
     JPanel linha2DireitaCaixas = new JPanel(new FlowLayout(FlowLayout.RIGHT, 15, 0));
@@ -30,7 +32,7 @@ public class TelaLivros extends JFrame implements ActionListener {
         }
     };
     DefaultTableCellRenderer centralizado = new DefaultTableCellRenderer();
-    JTable tabela = new JTable(modeloTabela);
+    private final JTable tabela = new JTable(modeloTabela);
     JScrollPane scroll = new JScrollPane(tabela);
 
     private final JTextField campoTitulo = new JTextField(80);
@@ -49,12 +51,23 @@ public class TelaLivros extends JFrame implements ActionListener {
 
     private final JComboBox<FiltroLivros> comboFiltro = new JComboBox<>(FiltroLivros.values());
 
+    private final JLabel textoBusca = new JLabel(" ");
+    private String buscaId = "";
+    private String buscaTitulo = "";
+    private String buscaAutor = "";
+    private String buscaISBN = "";
+
+
     public TelaLivros() throws SQLException {
         this(1150, 800, null, JFrame.NORMAL);
     }
 
     public TelaLivros(int largura, int altura, Point posicao, int estado) throws SQLException {
         Utilidades.configurarTela("Livros", this, largura, altura, posicao, estado);
+
+        this.add(textoBusca, BorderLayout.SOUTH);
+        textoBusca.setFont(new Font("Arial", Font.ITALIC, 12));
+        textoBusca.setBorder(BorderFactory.createEmptyBorder(4, 15, 4, 15));
 
         this.add(painelConteudo, BorderLayout.CENTER);
         painelConteudo.add(new JPanel(), BorderLayout.NORTH);
@@ -83,7 +96,12 @@ public class TelaLivros extends JFrame implements ActionListener {
             @Override
             public void actionPerformed(ActionEvent e) {
                 try {
-                    atualizarTabela(GerenciadorLivros.filtrarLivros((FiltroLivros) comboFiltro.getSelectedItem()));
+                    if(resultadosBusca == null) {
+                        atualizarTabela(GerenciadorLivros.filtrarLivros((FiltroLivros) comboFiltro.getSelectedItem()));
+                    } else {
+                        atualizarTabela(GerenciadorLivros.filtrarLivros(resultadosBusca, (FiltroLivros) comboFiltro.getSelectedItem()));
+                    }
+
                 } catch (SQLException ex) {
                     Utilidades.mensagemErro(
                             TelaLivros.this,
@@ -197,16 +215,25 @@ public class TelaLivros extends JFrame implements ActionListener {
             }
 
         } else if (e.getSource() == botaoLimpar) {
+            resultadosBusca = null;
+
             campoTitulo.setText("");
             campoAutor.setText("");
             campoISBN.setText("");
             campoExemplares.setValue(0);
+
             comboFiltro.setSelectedIndex(0);
 
+            tabela.clearSelection();
+
+            textoBusca.setText(" ");
+            buscaId = "";
+            buscaTitulo = "";
+            buscaAutor = "";
+            buscaISBN = "";
+
         } else if (e.getSource() == botaoBuscar) {
-            //todo: implementar método de busca que vai voltar a linha selecionada
-            // por meio daquele método lá tabela.setRowSelectionInterval
-            System.out.println("abrindo popup para inserir informações para retornar");
+            buscar();
         }
     }
 
@@ -246,7 +273,7 @@ public class TelaLivros extends JFrame implements ActionListener {
             String estoque = modeloTabela.getValueAt(linha, 4).toString();
 
             JDialog popup = new JDialog(this, "Editando livro de ID " + idLivro, true);
-            Utilidades.ajustarTamanho(popup, 500, 380, 420, 320);
+            Utilidades.ajustarTamanho(popup, 500, 310, 420, 260);
             popup.setLocationRelativeTo(this);
             popup.setLayout(new BorderLayout(10, 10));
 
@@ -256,12 +283,18 @@ public class TelaLivros extends JFrame implements ActionListener {
             SpinnerNumberModel modeloSpinner = new SpinnerNumberModel(Integer.parseInt(estoque), 0, 99999, 1);
             JSpinner campoEstoque = new JSpinner(modeloSpinner);
 
-            JPanel campos = new JPanel(new GridLayout(4, 1, 0, 8));
+            JComponent caixaEstoque = Utilidades.criarCaixa("Estoque", campoEstoque);
+            caixaEstoque.setPreferredSize(new Dimension(110, 0));
+
+            JPanel linhaIsbnEstoque = new JPanel(new BorderLayout(10, 0));
+            linhaIsbnEstoque.add(Utilidades.criarCaixa("ISBN", campoISBN), BorderLayout.CENTER);
+            linhaIsbnEstoque.add(caixaEstoque, BorderLayout.EAST);
+
+            JPanel campos = new JPanel(new GridLayout(3, 1, 0, 8));
             campos.setBorder(BorderFactory.createEmptyBorder(15, 15, 5, 15));
             campos.add(Utilidades.criarCaixa("Título", campoTitulo));
             campos.add(Utilidades.criarCaixa("Autor", campoAutor));
-            campos.add(Utilidades.criarCaixa("ISBN", campoISBN));
-            campos.add(Utilidades.criarCaixa("Estoque", campoEstoque));
+            campos.add(linhaIsbnEstoque);
 
             JButton botaoSalvar = new JButton("Salvar");
             JButton botaoCancelar = new JButton("Cancelar");
@@ -286,16 +319,16 @@ public class TelaLivros extends JFrame implements ActionListener {
                         GerenciadorLivros.editarLivro(idLivro, campoTitulo.getText(), campoAutor.getText(), campoISBN.getText(), novoEstoque);
                         atualizarTabela(GerenciadorLivros.filtrarLivros((FiltroLivros) comboFiltro.getSelectedItem()));
                         popup.dispose();
-                        Utilidades.mensagemInformacao(TelaLivros.this, "Livro atualizado com sucesso!", "Sucesso");
+                        Utilidades.mensagemInformacao(popup, "Livro atualizado com sucesso!", "Sucesso");
 
                     } catch (SQLException ex) {
-                        Utilidades.mensagemErro(TelaLivros.this, "Erro ao atualizar: " + ex.getMessage(), "Erro");
+                        Utilidades.mensagemErro(popup, "Erro ao atualizar: " + ex.getMessage(), "Erro");
 
                     } catch (RegistroNaoEncontradoException ex) {
                         throw new RuntimeException(ex);
 
                     } catch (OperacaoInvalidaException ex) {
-                        Utilidades.mensagemErro(TelaLivros.this, ex.getMessage(), "Operação Inválida");
+                        Utilidades.mensagemErro(popup, ex.getMessage(), "Operação Inválida");
                     }
                 }
             });
@@ -305,5 +338,124 @@ public class TelaLivros extends JFrame implements ActionListener {
             popup.setVisible(true);
         }
     }
+
+    private void buscar() {
+        JDialog popup = new JDialog(this, "Buscar Livros", true);
+        Utilidades.ajustarTamanho(popup, 500, 380, 420, 320);
+        popup.setLocationRelativeTo(this);
+        popup.setLayout(new BorderLayout(10, 10));
+
+        JTextField campoId = new JTextField(buscaId);
+        JTextField campoTitulo = new JTextField(buscaTitulo);
+        JTextField campoAutor = new JTextField(buscaAutor);
+        JTextField campoISBN = new JTextField(buscaISBN);
+
+        JPanel campos = new JPanel(new GridLayout(4, 1, 0, 8));
+        campos.setBorder(BorderFactory.createEmptyBorder(15, 15, 5, 15));
+        campos.add(Utilidades.criarCaixa("ID", campoId));
+        campos.add(Utilidades.criarCaixa("Título", campoTitulo));
+        campos.add(Utilidades.criarCaixa("Autor", campoAutor));
+        campos.add(Utilidades.criarCaixa("ISBN", campoISBN));
+
+        JButton botaoBuscar = new JButton("Buscar");
+        JButton botaoCancelar = new JButton("Cancelar");
+
+        JPanel botoes = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 10));
+
+        botoes.add(botaoBuscar);
+        botoes.add(botaoCancelar);
+
+        botaoCancelar.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                popup.dispose();
+            }
+        });
+
+        botaoBuscar.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                try {
+                    String textoId = campoId.getText().trim();
+                    String textoTitulo = campoTitulo.getText().trim();
+                    String textoAutor = campoAutor.getText().trim();
+                    String textoISBN = campoISBN.getText().replace("-", "").replace(" ", "");
+
+                    if (textoId.isEmpty() && textoTitulo.isEmpty() && textoAutor.isEmpty() && textoISBN.isEmpty()) {
+                        Utilidades.mensagemAviso(
+                                popup,
+                                "Preencha pelo menos um campo para buscar",
+                                "Operação Inválida"
+                        );
+                        return;
+                    }
+
+                    Integer id = null;
+                    if (!textoId.isEmpty()) {
+                        id = Integer.parseInt(textoId);
+                        if (id < 1) {
+                            throw new NumberFormatException();
+                        }
+                    }
+
+                    String titulo = textoTitulo.isEmpty() ? null : textoTitulo;
+                    String autor = textoAutor.isEmpty() ? null : textoAutor;
+                    String isbn = textoISBN.isEmpty() ? null : textoISBN;
+
+                    ArrayList<Livro> resultados = GerenciadorLivros.buscarLivros(id, titulo, autor, isbn);
+
+                    if (resultados.isEmpty()) {
+                        Utilidades.mensagemInformacao(popup, "Nenhum livro encontrado.", "Busca");
+                    } else {
+                        resultadosBusca = resultados;
+                        atualizarTabela(resultados);
+
+                        ArrayList<String> filtrosUsados = new ArrayList<>();
+                        if (id != null) {
+                            filtrosUsados.add("ID: \"" + id + "\"");
+                        }
+                        if (titulo != null) {
+                            filtrosUsados.add("Título: \"" + titulo + "\"");
+                        }
+                        if (autor != null) {
+                            filtrosUsados.add("Autor: \"" + autor + "\"");
+                        }
+                        if (isbn != null) {
+                            filtrosUsados.add("ISBN: \"" + isbn + "\"");
+                        }
+
+                        textoBusca.setText("Filtrando livros por " + String.join(", ", filtrosUsados));
+                        tabela.clearSelection();
+
+                        buscaId = textoId;
+                        buscaTitulo = textoTitulo;
+                        buscaAutor = textoAutor;
+                        buscaISBN = campoISBN.getText().trim();
+
+                        popup.dispose();
+                    }
+
+                } catch (NumberFormatException ex) {
+                    Utilidades.mensagemAviso(
+                            popup,
+                            "O ID deve ser um número inteiro válido maior que zero.",
+                            "Erro"
+                    );
+
+                } catch (SQLException ex) {
+                    Utilidades.mensagemErro(
+                            popup,
+                            "Erro ao buscar: " + ex.getMessage(),
+                            "Erro"
+                    );
+                }
+            }
+        });
+
+        popup.add(campos, BorderLayout.CENTER);
+        popup.add(botoes, BorderLayout.SOUTH);
+        popup.setVisible(true);
+    }
+
 
 }

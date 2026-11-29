@@ -15,17 +15,8 @@ public class GerenciadorLivros {
         return LivroDAO.buscarPorId(id);
     }
 
-    public static ArrayList<Livro> buscarLivros(String termo) throws SQLException {
-        ArrayList<Livro> livrosEncontrados = new ArrayList<>();
-        String procurado = termo.trim().toLowerCase();
- 
-        for (Livro livro : LivroDAO.listar()) {
-            if (livro.getTitulo().toLowerCase().contains(procurado) ||
-                livro.getAutor().toLowerCase().contains(procurado)) {
-                livrosEncontrados.add(livro);
-            }
-        }
-        return livrosEncontrados;
+    public static ArrayList<Livro> buscarLivros(Integer id, String titulo, String autor, String isbn) throws SQLException {
+        return LivroDAO.buscar(id, titulo, autor, isbn);
     }
 
    public static Livro cadastrarLivro(String titulo, String autor, String isbn, int totalExemplares) throws OperacaoInvalidaException, SQLException {
@@ -92,23 +83,6 @@ public class GerenciadorLivros {
         return sb.toString();
     }
 
-    public static String listarLivros(String termo) throws SQLException {
-        ArrayList<Livro> livrosEncontrados = buscarLivros(termo);
- 
-        if (livrosEncontrados.isEmpty()) {
-            return "Nenhum livro encontrado para \"" + termo + "\".\n\n" +
-                   "Dica: Tente pesquisar pelo título ou autor do livro.";
-        }
- 
-        StringBuilder sb = new StringBuilder();
-        sb.append("Livros encontrados para \"").append(termo).append("\":\n\n");
-        for (Livro livro : livrosEncontrados) {
-            sb.append(formatarLivro(livro));
-        }
- 
-        return sb.toString();
-    }
-
     public static String formatarLivro(Livro livro) {
         StringBuilder sb = new StringBuilder();
         sb.append("Id: ").append(livro.getId()).append("\n");
@@ -137,7 +111,10 @@ public class GerenciadorLivros {
     }
 
     public static ArrayList<Livro> filtrarLivros(FiltroLivros filtro) throws SQLException {
-        ArrayList<Livro> todos = getLivros();
+        return filtrarLivros(getLivros(), filtro);
+    }
+
+    public static ArrayList<Livro> filtrarLivros(ArrayList<Livro> todos, FiltroLivros filtro) {
 
         if (filtro == null || filtro == FiltroLivros.TODOS) {
             return todos;
