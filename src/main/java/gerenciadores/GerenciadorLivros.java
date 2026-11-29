@@ -26,7 +26,7 @@ public class GerenciadorLivros {
         return filtrarLivros(buscarLivros(id, titulo, autor, isbn), filtro);
     }
 
-   public static Livro cadastrarLivro(String titulo, String autor, String isbn, int totalExemplares) throws OperacaoInvalidaException, SQLException {
+   public static void cadastrarLivro(String titulo, String autor, String isbn, int totalExemplares) throws OperacaoInvalidaException, SQLException {
         validarDados(titulo, autor, isbn);
  
         if (totalExemplares < 0) {
@@ -37,8 +37,7 @@ public class GerenciadorLivros {
  
         Livro livro = new Livro(0, titulo.trim(), autor.trim(), isbn.trim(), totalExemplares);
         LivroDAO.cadastrar(livro);
-        return livro;
-    }
+   }
 
     public static void editarLivro(int id, String titulo, String autor, String isbn, int totalExemplares) throws RegistroNaoEncontradoException, OperacaoInvalidaException, SQLException {
         Livro livro = buscarLivro(id);
@@ -110,8 +109,10 @@ public class GerenciadorLivros {
     }
 
     private static void validarIsbnLivre(String isbn, int idIgnorado) throws OperacaoInvalidaException, SQLException {
+        String isbnRecebido = isbn.replace("-", "").replace(" ", "");
         for (Livro livro : LivroDAO.listar()) {
-            if (livro.getId() != idIgnorado && livro.getIsbn().equalsIgnoreCase(isbn.trim())) {
+            String isbnDB = livro.getIsbn().replace("-", "").replace(" ", "");
+            if (livro.getId() != idIgnorado && isbnDB.equalsIgnoreCase(isbnRecebido)) {
                 throw new OperacaoInvalidaException("Já existe um livro cadastrado com o ISBN " + isbn.trim() + ".");
             }
         }

@@ -66,19 +66,22 @@ public class Utilidades {
 
     public static ImageIcon carregarImagem(String caminho, int largura, int altura) {
         ImageIcon icone = new ImageIcon(Utilidades.class.getResource(caminho));
-        return new ImageIcon(icone.getImage().getScaledInstance(largura, altura, 4));
+        return new ImageIcon(icone.getImage().getScaledInstance(largura, altura, Image.SCALE_SMOOTH));
     }
 
     public static void ajustarTamanho(Window tela, int baseLargura, int baseAltura, int minLargura, int minAltura) {
-        ajustarTamanho(tela, baseLargura, baseAltura, minLargura, minAltura, null, JFrame.NORMAL);
-    }
-
-    public static void ajustarTamanho(Window tela, int baseLargura, int baseAltura, int minLargura, int minAltura, Point posicao, int estado) {
         Dimension monitor = Toolkit.getDefaultToolkit().getScreenSize();
         double escala = monitor.width / 1920.0;
 
-        int largura = Math.max((int) (baseLargura * escala), minLargura);
-        int altura = Math.max((int) (baseAltura * escala), minAltura);
+        int largura = (int) Math.round(baseLargura * escala);
+        int altura = (int) Math.round(baseAltura * escala);
+
+        ajustarTamanho(tela, largura, altura, minLargura, minAltura, null, JFrame.NORMAL);
+    }
+
+    public static void ajustarTamanho(Window tela, int baseLargura, int baseAltura, int minLargura, int minAltura, Point posicao, int estado) {
+        int largura = Math.max(baseLargura, minLargura);
+        int altura = Math.max(baseAltura, minAltura);
 
         tela.setSize(largura, altura);
         tela.setMinimumSize(new Dimension(minLargura, minAltura));

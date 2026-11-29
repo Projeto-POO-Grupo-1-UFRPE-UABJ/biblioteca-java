@@ -139,8 +139,13 @@ public class GerenciadorEmprestimos {
         return sb.toString();
     }
 
-    public static void apagarEmprestimo(int id) throws SQLException, RegistroNaoEncontradoException {
+    public static void apagarEmprestimo(int id) throws SQLException, RegistroNaoEncontradoException, OperacaoInvalidaException {
         Emprestimo emprestimo = buscarEmprestimo(id);
+
+        if(emprestimo.estaAberto()) {
+            throw new OperacaoInvalidaException("Não é possível remover um empréstimo que ainda está em aberto.");
+        }
+
         EmprestimoDAO.remover(emprestimo.getId());
     }
 }

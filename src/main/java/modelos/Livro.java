@@ -73,11 +73,7 @@ public class Livro {
     }
     
     public boolean temExemplar() {
-        if (exemplaresDisponiveis > 0) {
-            return true;
-        } else {
-            return false;
-        }
+        return exemplaresDisponiveis > 0;
     }
 
     public void emprestarExemplar() throws LivroIndisponivelException {
@@ -91,25 +87,6 @@ public class Livro {
         if (exemplaresDisponiveis < totalExemplares) {
             exemplaresDisponiveis = exemplaresDisponiveis + 1;
         }
-    }
-
-    public void aumentarTotalExemplares (int qtd) {
-        if (qtd <= 0) {
-            throw new IllegalArgumentException("Quantidade inválida. Insira um valor positivo.");
-        }
-        totalExemplares = totalExemplares + qtd;
-        exemplaresDisponiveis = exemplaresDisponiveis + qtd;
-    }
-
-    public void diminuirTotalExemplares(int qtd) throws OperacaoInvalidaException {
-        if (qtd <= 0) {
-            throw new IllegalArgumentException("Quantidade inválida. Insira um valor positivo.");
-        }
-        if (qtd > exemplaresDisponiveis) {
-            throw new OperacaoInvalidaException("A quantidade a ser retirada é maior que a quantidade de exemplares disponíveis.");
-        }
-        totalExemplares = totalExemplares - qtd;
-        exemplaresDisponiveis = exemplaresDisponiveis - qtd;
     }
 }
 

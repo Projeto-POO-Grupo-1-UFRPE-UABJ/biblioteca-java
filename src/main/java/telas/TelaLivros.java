@@ -68,7 +68,6 @@ public class TelaLivros extends JFrame implements ActionListener {
         textoBusca.setBorder(BorderFactory.createEmptyBorder(4, 15, 4, 15));
 
         this.add(painelConteudo, BorderLayout.CENTER);
-        painelConteudo.add(new JPanel(), BorderLayout.NORTH);
         painelConteudo.add(painelMeio, BorderLayout.NORTH);
         painelConteudo.add(painelTabela, BorderLayout.CENTER);
 
@@ -167,7 +166,7 @@ public class TelaLivros extends JFrame implements ActionListener {
                 if(Utilidades.confirmarAcao(this, "Tem certeza que deseja apagar o livro de ID " + idLivro + "?\nEsta ação é irreversível.", "Confirmar Exclusão")) {
                     try {
                         remover(idLivro);
-                    } catch (SQLException | RegistroNaoEncontradoException ex) {
+                    } catch (SQLException ex) {
                         if (ex.getMessage() != null && ex.getMessage().contains("FOREIGN KEY constraint failed")) {
                             Utilidades.mensagemAviso(
                                     this,
@@ -186,6 +185,12 @@ public class TelaLivros extends JFrame implements ActionListener {
                                 this,
                                 ex.getMessage(),
                                 "Operação não permitida"
+                        );
+                    } catch (RegistroNaoEncontradoException ex) {
+                        Utilidades.mensagemErro(
+                                this,
+                                ex.getMessage(),
+                                "Registro Não Encontrado"
                         );
                     }
                 }
@@ -266,6 +271,7 @@ public class TelaLivros extends JFrame implements ActionListener {
 
     private void cadastrar(String titulo, String autor, String isbn, int totalExemplares) throws SQLException, OperacaoInvalidaException {
         GerenciadorLivros.cadastrarLivro(titulo, autor, isbn, totalExemplares);
+        Utilidades.mensagemInformacao(this, "O livro foi cadastrado com sucesso!", "SUCESSO");
         atualizarTabela();
     }
 
@@ -337,10 +343,10 @@ public class TelaLivros extends JFrame implements ActionListener {
                         Utilidades.mensagemErro(popup, "Erro ao atualizar: " + ex.getMessage(), "Erro");
 
                     } catch (RegistroNaoEncontradoException ex) {
-                        throw new RuntimeException(ex);
+                        Utilidades.mensagemErro(popup, ex.getMessage(), "Registro Não Encontrado");
 
                     } catch (OperacaoInvalidaException ex) {
-                        Utilidades.mensagemErro(popup, ex.getMessage(), "Operação Inválida");
+                        Utilidades.mensagemAviso(popup, ex.getMessage(), "Operação Inválida");
                     }
                 }
             });
@@ -414,7 +420,7 @@ public class TelaLivros extends JFrame implements ActionListener {
                     String autor = textoAutor.isEmpty() ? null : textoAutor;
                     String isbn = textoISBN.isEmpty() ? null : textoISBN;
 
-                    ArrayList<Livro> resultados = GerenciadorLivros.buscarLivros(id, titulo, autor, isbn);
+                    ArrayList<Livro> resultados = GerenciadorLivros.buscarLivros(id, titulo, autor, isbn, (FiltroLivros) comboFiltro.getSelectedItem());
 
                     if (resultados.isEmpty()) {
                         Utilidades.mensagemInformacao(popup, "Nenhum livro encontrado.", "Busca");
@@ -436,7 +442,7 @@ public class TelaLivros extends JFrame implements ActionListener {
                         textoBusca.setText("Filtrando livros por " + String.join(", ", filtrosUsados));
                         tabela.clearSelection();
 
-                        buscaId = Integer.parseInt(textoId);
+                        buscaId = id;
                         buscaTitulo = textoTitulo;
                         buscaAutor = textoAutor;
                         buscaISBN = campoISBN.getText().trim();
