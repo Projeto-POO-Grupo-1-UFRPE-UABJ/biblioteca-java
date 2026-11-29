@@ -16,13 +16,20 @@ public class GerenciadorLivros {
     }
 
     public static ArrayList<Livro> buscarLivros(Integer id, String titulo, String autor, String isbn) throws SQLException {
+        if (id == null && titulo == null && autor == null && isbn == null) {
+            return getLivros();
+        }
         return LivroDAO.buscar(id, titulo, autor, isbn);
+    }
+
+    public static ArrayList<Livro> buscarLivros(Integer id, String titulo, String autor, String isbn, FiltroLivros filtro) throws SQLException {
+        return filtrarLivros(buscarLivros(id, titulo, autor, isbn), filtro);
     }
 
    public static Livro cadastrarLivro(String titulo, String autor, String isbn, int totalExemplares) throws OperacaoInvalidaException, SQLException {
         validarDados(titulo, autor, isbn);
  
-        if (totalExemplares <= 0) {
+        if (totalExemplares < 0) {
             throw new OperacaoInvalidaException("A quantidade de estoque não pode ser negativa.");
         }
  
@@ -110,11 +117,10 @@ public class GerenciadorLivros {
         }
     }
 
-    public static ArrayList<Livro> filtrarLivros(FiltroLivros filtro) throws SQLException {
-        return filtrarLivros(getLivros(), filtro);
-    }
-
-    public static ArrayList<Livro> filtrarLivros(ArrayList<Livro> todos, FiltroLivros filtro) {
+    public static ArrayList<Livro> filtrarLivros(ArrayList<Livro> todos, FiltroLivros filtro) throws SQLException {
+        if(todos == null) {
+            todos = getLivros();
+        }
 
         if (filtro == null || filtro == FiltroLivros.TODOS) {
             return todos;

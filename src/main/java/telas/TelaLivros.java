@@ -14,8 +14,6 @@ import java.awt.*;
 import java.awt.event.*;
 
 public class TelaLivros extends JFrame implements ActionListener {
-    private ArrayList<Livro> resultadosBusca = null;
-
     JPanel linha1Caixas = new JPanel(new BorderLayout(5, 0));
     JPanel linha2Caixas = new JPanel(new BorderLayout(5, 0));
     JPanel linha2DireitaCaixas = new JPanel(new FlowLayout(FlowLayout.RIGHT, 15, 0));
@@ -52,10 +50,10 @@ public class TelaLivros extends JFrame implements ActionListener {
     private final JComboBox<FiltroLivros> comboFiltro = new JComboBox<>(FiltroLivros.values());
 
     private final JLabel textoBusca = new JLabel(" ");
-    private String buscaId = "";
-    private String buscaTitulo = "";
-    private String buscaAutor = "";
-    private String buscaISBN = "";
+    private Integer buscaId = null;
+    private String buscaTitulo = null;
+    private String buscaAutor = null;
+    private String buscaISBN = null;
 
 
     public TelaLivros() throws SQLException {
@@ -92,15 +90,12 @@ public class TelaLivros extends JFrame implements ActionListener {
         botaoBuscar.addActionListener(this);
 
         painelBotoes.add(comboFiltro);
+        comboFiltro.setBackground(Color.WHITE);
         comboFiltro.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
                 try {
-                    if(resultadosBusca == null) {
-                        atualizarTabela(GerenciadorLivros.filtrarLivros((FiltroLivros) comboFiltro.getSelectedItem()));
-                    } else {
-                        atualizarTabela(GerenciadorLivros.filtrarLivros(resultadosBusca, (FiltroLivros) comboFiltro.getSelectedItem()));
-                    }
+                    atualizarTabela();
 
                 } catch (SQLException ex) {
                     Utilidades.mensagemErro(
@@ -118,6 +113,12 @@ public class TelaLivros extends JFrame implements ActionListener {
         painelMeio.add(painelBotoes);
 
         painelTabela.add(scroll);
+        scroll.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createEmptyBorder(10, 15, 10, 15),
+                BorderFactory.createLineBorder(Color.GRAY, 1)
+        ));
+
+        tabela.setFillsViewportHeight(true);
         tabela.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 
         centralizado.setHorizontalAlignment(SwingConstants.CENTER);
@@ -139,7 +140,7 @@ public class TelaLivros extends JFrame implements ActionListener {
 
         tabela.setRowHeight(28);
         tabela.setIntercellSpacing(new Dimension(8, 1));
-        atualizarTabela(GerenciadorLivros.getLivros());
+        atualizarTabela();
 
         itemEditar.addActionListener(this);
         itemRemover.addActionListener(this);
@@ -215,8 +216,6 @@ public class TelaLivros extends JFrame implements ActionListener {
             }
 
         } else if (e.getSource() == botaoLimpar) {
-            resultadosBusca = null;
-
             campoTitulo.setText("");
             campoAutor.setText("");
             campoISBN.setText("");
@@ -227,40 +226,53 @@ public class TelaLivros extends JFrame implements ActionListener {
             tabela.clearSelection();
 
             textoBusca.setText(" ");
-            buscaId = "";
-            buscaTitulo = "";
-            buscaAutor = "";
-            buscaISBN = "";
+            buscaId = null;
+            buscaTitulo = null;
+            buscaAutor = null;
+            buscaISBN = null;
+
+            try {
+                atualizarTabela();
+            } catch (SQLException ex) {
+                Utilidades.mensagemErro(
+                        this,
+                        "Erro ao conectar com o banco de dados: " + ex.getMessage(),
+                        "Erro de Conexão"
+                );
+            }
 
         } else if (e.getSource() == botaoBuscar) {
             buscar();
         }
     }
 
-    private void atualizarTabela(ArrayList<Livro> listaLivros) {
-        modeloTabela.setRowCount(0);
+    private void atualizarTabela() throws SQLException {
+        ArrayList<Livro> lista = GerenciadorLivros.buscarLivros(
+                buscaId, buscaTitulo, buscaAutor, buscaISBN, (FiltroLivros) comboFiltro.getSelectedItem()
+        );
 
-        for (Livro livro : listaLivros) {
-            Object[] linha = {
+        modeloTabela.setRowCount(0);
+        for (Livro livro : lista) {
+            modeloTabela.addRow(new Object[]{
                     livro.getId(),
                     livro.getTitulo(),
                     livro.getAutor(),
                     livro.getIsbn(),
                     livro.getTotalExemplares(),
                     livro.getExemplaresDisponiveis()
-            };
-            modeloTabela.addRow(linha);
+            });
         }
     }
 
     private void cadastrar(String titulo, String autor, String isbn, int totalExemplares) throws SQLException, OperacaoInvalidaException {
         GerenciadorLivros.cadastrarLivro(titulo, autor, isbn, totalExemplares);
-        atualizarTabela(GerenciadorLivros.filtrarLivros((FiltroLivros) comboFiltro.getSelectedItem()));
+        atualizarTabela();
     }
 
     private void remover(int id) throws SQLException, RegistroNaoEncontradoException, OperacaoInvalidaException {
         GerenciadorLivros.removerLivro(id);
         Utilidades.mensagemInformacao(this, "O livro foi removido com sucesso!", "SUCESSO");
+        atualizarTabela();
     }
 
     private void editar(int idLivro) {
@@ -317,9 +329,9 @@ public class TelaLivros extends JFrame implements ActionListener {
                     try {
                         int novoEstoque = (Integer) campoEstoque.getValue();
                         GerenciadorLivros.editarLivro(idLivro, campoTitulo.getText(), campoAutor.getText(), campoISBN.getText(), novoEstoque);
-                        atualizarTabela(GerenciadorLivros.filtrarLivros((FiltroLivros) comboFiltro.getSelectedItem()));
-                        popup.dispose();
+                        atualizarTabela();
                         Utilidades.mensagemInformacao(popup, "Livro atualizado com sucesso!", "Sucesso");
+                        popup.dispose();
 
                     } catch (SQLException ex) {
                         Utilidades.mensagemErro(popup, "Erro ao atualizar: " + ex.getMessage(), "Erro");
@@ -345,7 +357,7 @@ public class TelaLivros extends JFrame implements ActionListener {
         popup.setLocationRelativeTo(this);
         popup.setLayout(new BorderLayout(10, 10));
 
-        JTextField campoId = new JTextField(buscaId);
+        JTextField campoId = new JTextField(buscaId != null ? String.valueOf(buscaId) : "");
         JTextField campoTitulo = new JTextField(buscaTitulo);
         JTextField campoAutor = new JTextField(buscaAutor);
         JTextField campoISBN = new JTextField(buscaISBN);
@@ -407,9 +419,6 @@ public class TelaLivros extends JFrame implements ActionListener {
                     if (resultados.isEmpty()) {
                         Utilidades.mensagemInformacao(popup, "Nenhum livro encontrado.", "Busca");
                     } else {
-                        resultadosBusca = resultados;
-                        atualizarTabela(resultados);
-
                         ArrayList<String> filtrosUsados = new ArrayList<>();
                         if (id != null) {
                             filtrosUsados.add("ID: \"" + id + "\"");
@@ -427,10 +436,11 @@ public class TelaLivros extends JFrame implements ActionListener {
                         textoBusca.setText("Filtrando livros por " + String.join(", ", filtrosUsados));
                         tabela.clearSelection();
 
-                        buscaId = textoId;
+                        buscaId = Integer.parseInt(textoId);
                         buscaTitulo = textoTitulo;
                         buscaAutor = textoAutor;
                         buscaISBN = campoISBN.getText().trim();
+                        atualizarTabela();
 
                         popup.dispose();
                     }
@@ -456,6 +466,4 @@ public class TelaLivros extends JFrame implements ActionListener {
         popup.add(botoes, BorderLayout.SOUTH);
         popup.setVisible(true);
     }
-
-
 }
