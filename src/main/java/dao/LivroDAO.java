@@ -117,4 +117,17 @@ public class LivroDAO {
             declaracao.executeUpdate();
         }
     }
+
+    public static int contar() throws SQLException {
+        String sql = "SELECT COUNT(*) FROM livro";
+        try (Connection conexao = Conexao.conectar();
+             PreparedStatement stmt = conexao.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+
+            if (rs.next()) {
+                return rs.getInt(1);
+            }
+        }
+        return 0;
+    }
 }

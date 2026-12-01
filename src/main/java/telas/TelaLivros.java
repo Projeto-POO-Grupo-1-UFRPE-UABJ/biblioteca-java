@@ -8,6 +8,8 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 
 import excecoes.*;
+import utilitarios.*;
+
 import javax.swing.*;
 import javax.swing.table.*;
 import java.awt.*;
@@ -17,7 +19,9 @@ public class TelaLivros extends JFrame implements ActionListener {
     JPanel linha1Caixas = new JPanel(new BorderLayout(5, 0));
     JPanel linha2Caixas = new JPanel(new BorderLayout(5, 0));
     JPanel linha2DireitaCaixas = new JPanel(new FlowLayout(FlowLayout.RIGHT, 15, 0));
-    JPanel painelBotoes = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 5));
+    JPanel painelBotoes = new JPanel(new BorderLayout(15, 5));
+    JPanel painelEsquerdaBotoes = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 5));
+    JPanel painelDireitaBotoes = new JPanel(new FlowLayout(FlowLayout.RIGHT, 15, 5));
     JPanel painelMeio = new JPanel(new GridLayout(3, 1, 0, 5));
     JPanel painelTabela = new JPanel(new BorderLayout(15, 15));
     JPanel painelConteudo = new JPanel(new BorderLayout(0, 10));
@@ -46,6 +50,7 @@ public class TelaLivros extends JFrame implements ActionListener {
     private final JButton botaoCadastrar = new JButton("Cadastrar");
     private final JButton botaoLimpar = new JButton("Limpar");
     private final JButton botaoBuscar = new JButton("Buscar");
+    private final JButton botaoRelatorio = new JButton("Exportar CSV");
 
     private final JComboBox<FiltroLivros> comboFiltro = new JComboBox<>(FiltroLivros.values());
 
@@ -55,13 +60,8 @@ public class TelaLivros extends JFrame implements ActionListener {
     private String buscaAutor = null;
     private String buscaISBN = null;
 
-
-    public TelaLivros() throws SQLException {
-        this(1150, 800, null, JFrame.NORMAL);
-    }
-
     public TelaLivros(int largura, int altura, Point posicao, int estado) throws SQLException {
-        Utilidades.configurarTela("Livros", this, largura, altura, posicao, estado);
+        UtilidadesTelas.configurarTela("Livros", this, largura, altura, posicao, estado);
 
         this.add(textoBusca, BorderLayout.SOUTH);
         textoBusca.setFont(new Font("Arial", Font.ITALIC, 12));
@@ -72,23 +72,23 @@ public class TelaLivros extends JFrame implements ActionListener {
         painelConteudo.add(painelTabela, BorderLayout.CENTER);
 
         linha1Caixas.add(new JPanel(), BorderLayout.WEST);
-        linha1Caixas.add(Utilidades.criarCaixa("Título", campoTitulo), BorderLayout.CENTER);
+        linha1Caixas.add(UtilidadesTelas.criarCaixa("Título", campoTitulo), BorderLayout.CENTER);
         linha1Caixas.add(new JPanel(), BorderLayout.EAST);
 
         linha2Caixas.add(new JPanel(), BorderLayout.WEST);
-        linha2Caixas.add(Utilidades.criarCaixa("Autor", campoAutor), BorderLayout.CENTER);
-        linha2DireitaCaixas.add(Utilidades.criarCaixa("ISBN", campoISBN));
-        linha2DireitaCaixas.add(Utilidades.criarCaixa("Estoque", campoExemplares));
+        linha2Caixas.add(UtilidadesTelas.criarCaixa("Autor", campoAutor), BorderLayout.CENTER);
+        linha2DireitaCaixas.add(UtilidadesTelas.criarCaixa("ISBN", campoISBN));
+        linha2DireitaCaixas.add(UtilidadesTelas.criarCaixa("Estoque", campoExemplares));
         linha2Caixas.add(linha2DireitaCaixas, BorderLayout.EAST);
 
-        painelBotoes.add(botaoCadastrar);
+        painelEsquerdaBotoes.add(botaoCadastrar);
         botaoCadastrar.addActionListener(this);
-        painelBotoes.add(botaoLimpar);
+        painelEsquerdaBotoes.add(botaoLimpar);
         botaoLimpar.addActionListener(this);
-        painelBotoes.add(botaoBuscar);
+        painelEsquerdaBotoes.add(botaoBuscar);
         botaoBuscar.addActionListener(this);
 
-        painelBotoes.add(comboFiltro);
+        painelEsquerdaBotoes.add(comboFiltro);
         comboFiltro.setBackground(Color.WHITE);
         comboFiltro.addActionListener(new ActionListener() {
             @Override
@@ -97,7 +97,7 @@ public class TelaLivros extends JFrame implements ActionListener {
                     atualizarTabela();
 
                 } catch (SQLException ex) {
-                    Utilidades.mensagemErro(
+                    UtilidadesTelas.mensagemErro(
                             TelaLivros.this,
                             "Erro ao conectar com o banco de dados: " + ex.getMessage(),
                             "Erro de Conexão"
@@ -106,6 +106,10 @@ public class TelaLivros extends JFrame implements ActionListener {
             }
         });
 
+        painelDireitaBotoes.add(botaoRelatorio);
+        botaoRelatorio.addActionListener(this);
+        painelBotoes.add(BorderLayout.WEST, painelEsquerdaBotoes);
+        painelBotoes.add(BorderLayout.EAST, painelDireitaBotoes);
 
         painelMeio.add(linha1Caixas);
         painelMeio.add(linha2Caixas);
@@ -145,7 +149,7 @@ public class TelaLivros extends JFrame implements ActionListener {
         itemRemover.addActionListener(this);
         itemListarEmprestimos.addActionListener(this);
 
-        Utilidades.configurarMenuTabela(tabela, itemEditar, itemRemover, itemListarEmprestimos);
+        UtilidadesTelas.configurarMenuTabela(tabela, itemEditar, itemRemover, itemListarEmprestimos);
     }
 
 
@@ -163,31 +167,31 @@ public class TelaLivros extends JFrame implements ActionListener {
                 editar(idLivro);
 
             } else if(e.getSource() == itemRemover) {
-                if(Utilidades.confirmarAcao(this, "Tem certeza que deseja apagar o livro de ID " + idLivro + "?\nEsta ação é irreversível.", "Confirmar Exclusão")) {
+                if(UtilidadesTelas.confirmarAcao(this, "Tem certeza que deseja apagar o livro de ID " + idLivro + "?\nEsta ação é irreversível.", "Confirmar Exclusão")) {
                     try {
                         remover(idLivro);
                     } catch (SQLException ex) {
                         if (ex.getMessage() != null && ex.getMessage().contains("FOREIGN KEY constraint failed")) {
-                            Utilidades.mensagemAviso(
+                            UtilidadesTelas.mensagemAviso(
                                     this,
                                     "Este livro não pode ser removido porque está vinculado a um empréstimo registrado.",
                                     "Operação não permitida"
                             );
                         } else {
-                            Utilidades.mensagemErro(
+                            UtilidadesTelas.mensagemErro(
                                     this,
                                     "Erro ao conectar com o banco de dados: " + ex.getMessage(),
                                     "Erro de Conexão"
                             );
                         }
                     } catch (OperacaoInvalidaException ex) {
-                        Utilidades.mensagemAviso(
+                        UtilidadesTelas.mensagemAviso(
                                 this,
                                 ex.getMessage(),
                                 "Operação não permitida"
                         );
                     } catch (RegistroNaoEncontradoException ex) {
-                        Utilidades.mensagemErro(
+                        UtilidadesTelas.mensagemErro(
                                 this,
                                 ex.getMessage(),
                                 "Registro Não Encontrado"
@@ -201,60 +205,55 @@ public class TelaLivros extends JFrame implements ActionListener {
             }
         }
 
-        if (e.getSource() == botaoCadastrar){
-            try {
-                cadastrar(campoTitulo.getText(), campoAutor.getText(), campoISBN.getText() , (int) campoExemplares.getValue());
+        try {
+            if (e.getSource() == botaoCadastrar){
+                try {
+                    cadastrar(campoTitulo.getText(), campoAutor.getText(), campoISBN.getText() , (int) campoExemplares.getValue());
 
-            } catch (OperacaoInvalidaException ex) {
-                Utilidades.mensagemAviso(
-                        this,
-                        ex.getMessage(),
-                        "Operação não permitida"
-                        );
+                } catch (OperacaoInvalidaException ex) {
+                    UtilidadesTelas.mensagemAviso(
+                            this,
+                            ex.getMessage(),
+                            "Operação não permitida"
+                            );
+                }
 
-            } catch (SQLException ex) {
-                Utilidades.mensagemErro(
-                        this,
-                        "Erro ao conectar com o banco de dados: " + ex.getMessage(),
-                        "Erro de Conexão"
-                );
-            }
+            } else if (e.getSource() == botaoLimpar) {
+                campoTitulo.setText("");
+                campoAutor.setText("");
+                campoISBN.setText("");
+                campoExemplares.setValue(0);
 
-        } else if (e.getSource() == botaoLimpar) {
-            campoTitulo.setText("");
-            campoAutor.setText("");
-            campoISBN.setText("");
-            campoExemplares.setValue(0);
+                comboFiltro.setSelectedIndex(0);
 
-            comboFiltro.setSelectedIndex(0);
+                tabela.clearSelection();
 
-            tabela.clearSelection();
+                textoBusca.setText(" ");
+                buscaId = null;
+                buscaTitulo = null;
+                buscaAutor = null;
+                buscaISBN = null;
 
-            textoBusca.setText(" ");
-            buscaId = null;
-            buscaTitulo = null;
-            buscaAutor = null;
-            buscaISBN = null;
-
-            try {
                 atualizarTabela();
-            } catch (SQLException ex) {
-                Utilidades.mensagemErro(
-                        this,
-                        "Erro ao conectar com o banco de dados: " + ex.getMessage(),
-                        "Erro de Conexão"
-                );
+
+            } else if (e.getSource() == botaoBuscar) {
+                buscar();
+
+            } else if (e.getSource() == botaoRelatorio) {
+                salvarRelatorio();
             }
 
-        } else if (e.getSource() == botaoBuscar) {
-            buscar();
+        } catch (SQLException ex) {
+            UtilidadesTelas.mensagemErro(
+                    this,
+                    "Erro ao conectar com o banco de dados: " + ex.getMessage(),
+                    "Erro de Conexão"
+            );
         }
     }
 
     private void atualizarTabela() throws SQLException {
-        ArrayList<Livro> lista = GerenciadorLivros.buscarLivros(
-                buscaId, buscaTitulo, buscaAutor, buscaISBN, (FiltroLivros) comboFiltro.getSelectedItem()
-        );
+        ArrayList<Livro> lista = GerenciadorLivros.buscarLivros(buscaId, buscaTitulo, buscaAutor, buscaISBN, (FiltroLivros) comboFiltro.getSelectedItem());
 
         modeloTabela.setRowCount(0);
         for (Livro livro : lista) {
@@ -271,13 +270,13 @@ public class TelaLivros extends JFrame implements ActionListener {
 
     private void cadastrar(String titulo, String autor, String isbn, int totalExemplares) throws SQLException, OperacaoInvalidaException {
         GerenciadorLivros.cadastrarLivro(titulo, autor, isbn, totalExemplares);
-        Utilidades.mensagemInformacao(this, "O livro foi cadastrado com sucesso!", "SUCESSO");
+        UtilidadesTelas.mensagemInformacao(this, "O livro foi cadastrado com sucesso!", "SUCESSO");
         atualizarTabela();
     }
 
     private void remover(int id) throws SQLException, RegistroNaoEncontradoException, OperacaoInvalidaException {
         GerenciadorLivros.removerLivro(id);
-        Utilidades.mensagemInformacao(this, "O livro foi removido com sucesso!", "SUCESSO");
+        UtilidadesTelas.mensagemInformacao(this, "O livro foi removido com sucesso!", "SUCESSO");
         atualizarTabela();
     }
 
@@ -291,7 +290,7 @@ public class TelaLivros extends JFrame implements ActionListener {
             String estoque = modeloTabela.getValueAt(linha, 4).toString();
 
             JDialog popup = new JDialog(this, "Editando livro de ID " + idLivro, true);
-            Utilidades.ajustarTamanho(popup, 500, 310, 420, 260);
+            UtilidadesTelas.ajustarTamanho(popup, 500, 310, 420, 260);
             popup.setLocationRelativeTo(this);
             popup.setLayout(new BorderLayout(10, 10));
 
@@ -301,17 +300,17 @@ public class TelaLivros extends JFrame implements ActionListener {
             SpinnerNumberModel modeloSpinner = new SpinnerNumberModel(Integer.parseInt(estoque), 0, 99999, 1);
             JSpinner campoEstoque = new JSpinner(modeloSpinner);
 
-            JComponent caixaEstoque = Utilidades.criarCaixa("Estoque", campoEstoque);
+            JComponent caixaEstoque = UtilidadesTelas.criarCaixa("Estoque", campoEstoque);
             caixaEstoque.setPreferredSize(new Dimension(110, 0));
 
             JPanel linhaIsbnEstoque = new JPanel(new BorderLayout(10, 0));
-            linhaIsbnEstoque.add(Utilidades.criarCaixa("ISBN", campoISBN), BorderLayout.CENTER);
+            linhaIsbnEstoque.add(UtilidadesTelas.criarCaixa("ISBN", campoISBN), BorderLayout.CENTER);
             linhaIsbnEstoque.add(caixaEstoque, BorderLayout.EAST);
 
             JPanel campos = new JPanel(new GridLayout(3, 1, 0, 8));
             campos.setBorder(BorderFactory.createEmptyBorder(15, 15, 5, 15));
-            campos.add(Utilidades.criarCaixa("Título", campoTitulo));
-            campos.add(Utilidades.criarCaixa("Autor", campoAutor));
+            campos.add(UtilidadesTelas.criarCaixa("Título", campoTitulo));
+            campos.add(UtilidadesTelas.criarCaixa("Autor", campoAutor));
             campos.add(linhaIsbnEstoque);
 
             JButton botaoSalvar = new JButton("Salvar");
@@ -336,17 +335,17 @@ public class TelaLivros extends JFrame implements ActionListener {
                         int novoEstoque = (Integer) campoEstoque.getValue();
                         GerenciadorLivros.editarLivro(idLivro, campoTitulo.getText(), campoAutor.getText(), campoISBN.getText(), novoEstoque);
                         atualizarTabela();
-                        Utilidades.mensagemInformacao(popup, "Livro atualizado com sucesso!", "Sucesso");
+                        UtilidadesTelas.mensagemInformacao(popup, "Livro atualizado com sucesso!", "Sucesso");
                         popup.dispose();
 
                     } catch (SQLException ex) {
-                        Utilidades.mensagemErro(popup, "Erro ao atualizar: " + ex.getMessage(), "Erro");
+                        UtilidadesTelas.mensagemErro(popup, "Erro ao atualizar: " + ex.getMessage(), "Erro");
 
                     } catch (RegistroNaoEncontradoException ex) {
-                        Utilidades.mensagemErro(popup, ex.getMessage(), "Registro Não Encontrado");
+                        UtilidadesTelas.mensagemErro(popup, ex.getMessage(), "Registro Não Encontrado");
 
                     } catch (OperacaoInvalidaException ex) {
-                        Utilidades.mensagemAviso(popup, ex.getMessage(), "Operação Inválida");
+                        UtilidadesTelas.mensagemAviso(popup, ex.getMessage(), "Operação Inválida");
                     }
                 }
             });
@@ -359,7 +358,7 @@ public class TelaLivros extends JFrame implements ActionListener {
 
     private void buscar() {
         JDialog popup = new JDialog(this, "Buscar Livros", true);
-        Utilidades.ajustarTamanho(popup, 500, 380, 420, 320);
+        UtilidadesTelas.ajustarTamanho(popup, 500, 380, 420, 320);
         popup.setLocationRelativeTo(this);
         popup.setLayout(new BorderLayout(10, 10));
 
@@ -370,10 +369,10 @@ public class TelaLivros extends JFrame implements ActionListener {
 
         JPanel campos = new JPanel(new GridLayout(4, 1, 0, 8));
         campos.setBorder(BorderFactory.createEmptyBorder(15, 15, 5, 15));
-        campos.add(Utilidades.criarCaixa("ID", campoId));
-        campos.add(Utilidades.criarCaixa("Título", campoTitulo));
-        campos.add(Utilidades.criarCaixa("Autor", campoAutor));
-        campos.add(Utilidades.criarCaixa("ISBN", campoISBN));
+        campos.add(UtilidadesTelas.criarCaixa("ID", campoId));
+        campos.add(UtilidadesTelas.criarCaixa("Título", campoTitulo));
+        campos.add(UtilidadesTelas.criarCaixa("Autor", campoAutor));
+        campos.add(UtilidadesTelas.criarCaixa("ISBN", campoISBN));
 
         JButton botaoBuscar = new JButton("Buscar");
         JButton botaoCancelar = new JButton("Cancelar");
@@ -400,7 +399,7 @@ public class TelaLivros extends JFrame implements ActionListener {
                     String textoISBN = campoISBN.getText().replace("-", "").replace(" ", "");
 
                     if (textoId.isEmpty() && textoTitulo.isEmpty() && textoAutor.isEmpty() && textoISBN.isEmpty()) {
-                        Utilidades.mensagemAviso(
+                        UtilidadesTelas.mensagemAviso(
                                 popup,
                                 "Preencha pelo menos um campo para buscar",
                                 "Operação Inválida"
@@ -423,7 +422,7 @@ public class TelaLivros extends JFrame implements ActionListener {
                     ArrayList<Livro> resultados = GerenciadorLivros.buscarLivros(id, titulo, autor, isbn, (FiltroLivros) comboFiltro.getSelectedItem());
 
                     if (resultados.isEmpty()) {
-                        Utilidades.mensagemInformacao(popup, "Nenhum livro encontrado.", "Busca");
+                        UtilidadesTelas.mensagemInformacao(popup, "Nenhum livro encontrado.", "Busca");
                     } else {
                         ArrayList<String> filtrosUsados = new ArrayList<>();
                         if (id != null) {
@@ -452,16 +451,100 @@ public class TelaLivros extends JFrame implements ActionListener {
                     }
 
                 } catch (NumberFormatException ex) {
-                    Utilidades.mensagemAviso(
+                    UtilidadesTelas.mensagemAviso(
                             popup,
                             "O ID deve ser um número inteiro válido maior que zero.",
                             "Erro"
                     );
 
                 } catch (SQLException ex) {
-                    Utilidades.mensagemErro(
+                    UtilidadesTelas.mensagemErro(
                             popup,
                             "Erro ao buscar: " + ex.getMessage(),
+                            "Erro"
+                    );
+                }
+            }
+        });
+
+        popup.add(campos, BorderLayout.CENTER);
+        popup.add(botoes, BorderLayout.SOUTH);
+        popup.setVisible(true);
+    }
+
+    private void salvarRelatorio() throws SQLException {
+        JDialog popup = new JDialog(this, "Exportar CSV", true);
+        UtilidadesTelas.ajustarTamanho(popup, 450, 260, 400, 230);
+        popup.setLocationRelativeTo(this);
+        popup.setLayout(new BorderLayout(10, 10));
+
+        JPanel campos = new JPanel(new GridLayout(2, 1, 0, 5));
+        campos.setBorder(BorderFactory.createEmptyBorder(15, 15, 5, 15));
+
+        int qtdFiltro = modeloTabela.getRowCount();
+        int qtdTotal = GerenciadorLivros.getQuantidadeTotal();
+
+        JComboBox<String> comboSelecao = new JComboBox<>(new String[]{
+                "Apenas o filtro atual (" + qtdFiltro + (qtdFiltro == 1 ? " livro)" : " livros)"),
+                "Todos os livros cadastrados (" + qtdTotal + (qtdTotal == 1 ? " livro)" : " livros)")
+        });
+
+        JComboBox<String> comboSeparador = new JComboBox<>(new String[]{
+                "Ponto e vírgula ( ; )",
+                "Vírgula ( , )"
+        });
+
+        campos.add(UtilidadesTelas.criarCaixa("O que deseja exportar?", comboSelecao));
+        campos.add(UtilidadesTelas.criarCaixa("Separador de colunas:", comboSeparador));
+
+        JButton botaoExportar = new JButton("Exportar");
+        JButton botaoCancelar = new JButton("Cancelar");
+
+        JPanel botoes = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 10));
+
+        botoes.add(botaoExportar);
+        botoes.add(botaoCancelar);
+
+        botaoCancelar.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                popup.dispose();
+            }
+        });
+
+        botaoExportar.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                try {
+                    ArrayList<Livro> lista;
+
+                    if (comboSelecao.getSelectedIndex() == 0) {
+                        lista = GerenciadorLivros.buscarLivros(buscaId, buscaTitulo, buscaAutor, buscaISBN, (FiltroLivros) comboFiltro.getSelectedItem());
+
+                    } else {
+                        lista = GerenciadorLivros.buscarLivros(null, null, null, null, FiltroLivros.TODOS);
+
+                    }
+
+                    ArrayList<String[]> linhas = new ArrayList<>();
+
+                    for (Livro livro : lista) {
+                        linhas.add(new String[]{
+                                String.valueOf(livro.getId()),
+                                livro.getTitulo(),
+                                livro.getAutor(),
+                                livro.getIsbn(),
+                                String.valueOf(livro.getTotalExemplares()),
+                                String.valueOf(livro.getExemplaresDisponiveis())
+                        });
+                    }
+
+                    Exportador.exportar(popup, colunas, linhas, comboSeparador.getSelectedIndex() == 0 ? ";" : ",");
+
+                } catch (SQLException ex) {
+                    UtilidadesTelas.mensagemErro(
+                            popup,
+                            "Erro ao Exportar: " + ex.getMessage(),
                             "Erro"
                     );
                 }

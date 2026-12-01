@@ -153,8 +153,20 @@ public class GerenciadorLivros {
                     }
                 }
                 return livros;
+
+            case NAO_EMPRESTADOS:
+                for(Livro livro : todos) {
+                    if(livro.getTotalExemplares() == livro.getExemplaresDisponiveis()) {
+                        livros.add(livro);
+                    }
+                }
+                return livros;
         }
 
         return livros;
+    }
+
+    public static int getQuantidadeTotal() throws SQLException {
+        return LivroDAO.contar();
     }
 }

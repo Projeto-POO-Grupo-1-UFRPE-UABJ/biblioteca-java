@@ -1,4 +1,6 @@
-package telas;
+package utilitarios;
+
+import telas.TelaMenu;
 
 import javax.swing.*;
 import java.awt.*;
@@ -7,7 +9,7 @@ import java.awt.event.*;
 
 import static javax.swing.WindowConstants.EXIT_ON_CLOSE;
 
-public class Utilidades {
+public class UtilidadesTelas {
 
     public static void configurarTela(String titulo, JFrame tela, int largura, int altura, Point posicao, int estado) {
         JPanel painelTopo = new JPanel(new BorderLayout());
@@ -65,7 +67,7 @@ public class Utilidades {
     }
 
     public static ImageIcon carregarImagem(String caminho, int largura, int altura) {
-        ImageIcon icone = new ImageIcon(Utilidades.class.getResource(caminho));
+        ImageIcon icone = new ImageIcon(UtilidadesTelas.class.getResource(caminho));
         return new ImageIcon(icone.getImage().getScaledInstance(largura, altura, Image.SCALE_SMOOTH));
     }
 

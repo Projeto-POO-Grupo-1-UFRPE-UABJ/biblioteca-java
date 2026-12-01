@@ -1,5 +1,7 @@
 package telas;
 
+import utilitarios.UtilidadesTelas;
+
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
@@ -16,8 +18,8 @@ public class TelaMenu extends JFrame implements ActionListener {
 
     private final JLabel textoInicial = new JLabel("Menu Inicial", SwingConstants.CENTER);
 
-    private final JLabel imagemCoruja = new JLabel(Utilidades.carregarImagem("/imagens/logo_uabjoteca.png", 150, 150));
-    private final JLabel imagemUfrpe = new JLabel(Utilidades.carregarImagem("/imagens/logo_ufrpe.png", 150, 150));
+    private final JLabel imagemCoruja = new JLabel(UtilidadesTelas.carregarImagem("/imagens/logo_uabjoteca.png", 150, 150));
+    private final JLabel imagemUfrpe = new JLabel(UtilidadesTelas.carregarImagem("/imagens/logo_ufrpe.png", 150, 150));
 
     private final JButton botaoUsuarios = criarBotao("Usuários");
     private final JButton botaoEmprestimos = criarBotao("Empréstimos");
@@ -25,8 +27,8 @@ public class TelaMenu extends JFrame implements ActionListener {
 
     public TelaMenu(int largura, int altura, Point posicao, int estado) {
         this.setTitle("UABJoteca");
-        Utilidades.ajustarTamanho(this, largura, altura, 860, 500, posicao, estado);
-        this.setIconImage(Utilidades.carregarImagem("/imagens/logo_uabjoteca.png", 64, 64).getImage());
+        UtilidadesTelas.ajustarTamanho(this, largura, altura, 860, 500, posicao, estado);
+        this.setIconImage(UtilidadesTelas.carregarImagem("/imagens/logo_uabjoteca.png", 64, 64).getImage());
         this.setDefaultCloseOperation(EXIT_ON_CLOSE);
 
         this.add(painelTopo, BorderLayout.NORTH);
@@ -75,7 +77,7 @@ public class TelaMenu extends JFrame implements ActionListener {
                 this.dispose();
             }
         } catch (SQLException ex) {
-            Utilidades.mensagemErro(this, "Erro ao conectar com o banco de dados: " + ex.getMessage(), "Erro de Conexão");
+            UtilidadesTelas.mensagemErro(this, "Erro ao conectar com o banco de dados: " + ex.getMessage(), "Erro de Conexão");
         }
     }
 
@@ -96,7 +98,7 @@ public class TelaMenu extends JFrame implements ActionListener {
         System.setProperty("sun.java2d.win.uiScaleX", "1.0");
         System.setProperty("sun.java2d.win.uiScaleY", "1.0");
 
-        TelaLivros menu = new TelaLivros();
+        TelaMenu menu = new TelaMenu(1150, 800, null, JFrame.NORMAL);
         menu.setVisible(true);
     }
 }
