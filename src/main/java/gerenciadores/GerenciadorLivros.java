@@ -1,32 +1,31 @@
 package gerenciadores;
 
 import java.util.ArrayList;
-import java.sql.SQLException;
 import modelos.Livro;
 import excecoes.*;
 import dao.*;
 
 public class GerenciadorLivros {
-    public static ArrayList<Livro> getLivros() throws SQLException {
+    public static ArrayList<Livro> getLivros() throws PersistenciaException {
         return LivroDAO.listar();
     }
 
-    public static Livro buscarLivro(int id) throws RegistroNaoEncontradoException, SQLException {
+    public static Livro buscarLivro(int id) throws RegistroNaoEncontradoException, PersistenciaException {
         return LivroDAO.buscarPorId(id);
     }
 
-    public static ArrayList<Livro> buscarLivros(Integer id, String titulo, String autor, String isbn) throws SQLException {
+    public static ArrayList<Livro> buscarLivros(Integer id, String titulo, String autor, String isbn) throws PersistenciaException {
         if (id == null && titulo == null && autor == null && isbn == null) {
             return getLivros();
         }
         return LivroDAO.buscar(id, titulo, autor, isbn);
     }
 
-    public static ArrayList<Livro> buscarLivros(Integer id, String titulo, String autor, String isbn, FiltroLivros filtro) throws SQLException {
+    public static ArrayList<Livro> buscarLivros(Integer id, String titulo, String autor, String isbn, FiltroLivros filtro) throws PersistenciaException {
         return filtrarLivros(buscarLivros(id, titulo, autor, isbn), filtro);
     }
 
-   public static void cadastrarLivro(String titulo, String autor, String isbn, int totalExemplares) throws OperacaoInvalidaException, SQLException {
+   public static void cadastrarLivro(String titulo, String autor, String isbn, int totalExemplares) throws OperacaoInvalidaException, PersistenciaException {
         validarDados(titulo, autor, isbn);
  
         if (totalExemplares < 0) {
@@ -39,7 +38,7 @@ public class GerenciadorLivros {
         LivroDAO.cadastrar(livro);
    }
 
-    public static void editarLivro(int id, String titulo, String autor, String isbn, int totalExemplares) throws RegistroNaoEncontradoException, OperacaoInvalidaException, SQLException {
+    public static void editarLivro(int id, String titulo, String autor, String isbn, int totalExemplares) throws RegistroNaoEncontradoException, OperacaoInvalidaException, PersistenciaException {
         Livro livro = buscarLivro(id);
  
         validarDados(titulo, autor, isbn);
@@ -63,7 +62,7 @@ public class GerenciadorLivros {
         LivroDAO.atualizar(livro);
     }
 
-    public static void removerLivro(int id) throws RegistroNaoEncontradoException, OperacaoInvalidaException, SQLException {
+    public static void removerLivro(int id) throws RegistroNaoEncontradoException, OperacaoInvalidaException, PersistenciaException {
         Livro livro = buscarLivro(id);
  
         if (livro.getExemplaresDisponiveis() < livro.getTotalExemplares()) {
@@ -79,7 +78,7 @@ public class GerenciadorLivros {
         }
     }
 
-    private static void validarIsbnLivre(String isbn, int idIgnorado) throws OperacaoInvalidaException, SQLException {
+    private static void validarIsbnLivre(String isbn, int idIgnorado) throws OperacaoInvalidaException, PersistenciaException {
         String isbnRecebido = isbn.replace("-", "").replace(" ", "");
         for (Livro livro : LivroDAO.listar()) {
             String isbnDB = livro.getIsbn().replace("-", "").replace(" ", "");
@@ -89,7 +88,7 @@ public class GerenciadorLivros {
         }
     }
 
-    public static ArrayList<Livro> filtrarLivros(ArrayList<Livro> todos, FiltroLivros filtro) throws SQLException {
+    public static ArrayList<Livro> filtrarLivros(ArrayList<Livro> todos, FiltroLivros filtro) throws PersistenciaException {
         if(todos == null) {
             todos = getLivros();
         }
@@ -137,7 +136,7 @@ public class GerenciadorLivros {
         return livros;
     }
 
-    public static int getQuantidadeTotal() throws SQLException {
+    public static int getQuantidadeTotal() throws PersistenciaException {
         return LivroDAO.contar();
     }
 }

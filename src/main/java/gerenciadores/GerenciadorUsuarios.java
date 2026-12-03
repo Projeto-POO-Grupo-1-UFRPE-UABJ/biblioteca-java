@@ -1,22 +1,21 @@
 package gerenciadores;
 
 import java.util.ArrayList;
-import java.sql.SQLException;
 import modelos.*;
 import excecoes.*;
 import dao.*;
 
 public class GerenciadorUsuarios {
 
-    public static ArrayList<Usuario> getUsuarios() throws SQLException {
+    public static ArrayList<Usuario> getUsuarios() throws PersistenciaException {
         return UsuarioDAO.listar();
     }
 
-    public static Usuario buscarUsuario(int id) throws RegistroNaoEncontradoException, SQLException {
+    public static Usuario buscarUsuario(int id) throws RegistroNaoEncontradoException, PersistenciaException {
         return UsuarioDAO.buscarPorId(id);
     }
 
-    public static ArrayList<Usuario> buscarUsuarios(Integer id, String nome, String matricula, String tipo) throws SQLException {
+    public static ArrayList<Usuario> buscarUsuarios(Integer id, String nome, String matricula, String tipo) throws PersistenciaException {
         String nomeBusca = nome == null ? "" : nome.trim().toLowerCase();
         String matriculaBusca = matricula == null ? "" : matricula.trim().toLowerCase();
         boolean qualquerTipo = tipo == null || tipo.isBlank() || "Todos".equalsIgnoreCase(tipo.trim());
@@ -37,7 +36,7 @@ public class GerenciadorUsuarios {
     }
 
     public static void cadastrarUsuario(String nome, String matricula, String tipo)
-            throws OperacaoInvalidaException, SQLException {
+            throws OperacaoInvalidaException, PersistenciaException {
 
         validarDados(nome, matricula);
         validarTipo(tipo);
@@ -55,7 +54,7 @@ public class GerenciadorUsuarios {
     }
 
     public static void editarUsuario(int id, String nome, String matricula)
-            throws RegistroNaoEncontradoException, OperacaoInvalidaException, SQLException {
+            throws RegistroNaoEncontradoException, OperacaoInvalidaException, PersistenciaException {
 
         Usuario usuario = buscarUsuario(id);
 
@@ -69,7 +68,7 @@ public class GerenciadorUsuarios {
     }
 
     public static void removerUsuario(int id)
-            throws RegistroNaoEncontradoException, OperacaoInvalidaException, SQLException {
+            throws RegistroNaoEncontradoException, OperacaoInvalidaException, PersistenciaException {
 
         Usuario usuario = buscarUsuario(id);
 
@@ -108,7 +107,7 @@ public class GerenciadorUsuarios {
     }
 
     private static void validarMatriculaLivre(String matricula, int idIgnorado)
-            throws OperacaoInvalidaException, SQLException {
+            throws OperacaoInvalidaException, PersistenciaException {
 
         for (Usuario usuario : UsuarioDAO.listar()) {
             if (usuario.getId() != idIgnorado &&
@@ -122,7 +121,7 @@ public class GerenciadorUsuarios {
         }
     }
 
-    public static ArrayList<Usuario> filtrarUsuarios(ArrayList<Usuario> todos, FiltroUsuarios filtro) throws SQLException {
+    public static ArrayList<Usuario> filtrarUsuarios(ArrayList<Usuario> todos, FiltroUsuarios filtro) throws PersistenciaException {
         if (todos == null) {
             todos = getUsuarios();
         }
