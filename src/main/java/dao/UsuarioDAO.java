@@ -54,6 +54,35 @@ public class UsuarioDAO {
         return usuarios;
     }
 
+    public static ArrayList<Usuario> buscar(Integer id, String nome, String matricula, String tipo) throws SQLException {
+        String sql = "SELECT id, nome, matricula, limite, tipo_usuario FROM usuario WHERE (? IS NULL OR id = ?) " +
+                "AND LOWER(nome) LIKE ? " +
+                "AND LOWER(matricula) LIKE ? " +
+                "AND (? IS NULL OR LOWER(tipo_usuario) = ?) " +
+                "ORDER BY id";
+
+        String tipoBusca = (tipo == null || tipo.isBlank() || "Todos".equalsIgnoreCase(tipo.trim())) ? null : tipo.trim().toLowerCase();
+        ArrayList<Usuario> usuarios = new ArrayList<>();
+
+        try (Connection conexao = Conexao.conectar();
+                PreparedStatement declaracao = conexao.prepareStatement(sql)) {
+
+            declaracao.setObject(1, id);
+            declaracao.setObject(2, id);
+            declaracao.setString(3, "%" + (nome == null ? "" : nome.trim().toLowerCase()) + "%");
+            declaracao.setString(4, "%" + (matricula == null ? "" : matricula.trim().toLowerCase()) + "%");
+            declaracao.setString(5, tipoBusca);
+            declaracao.setString(6, tipoBusca);
+
+            try (ResultSet rs = declaracao.executeQuery()) {
+                while (rs.next()) {
+                    usuarios.add(montarUsuario(rs));
+                }
+            }
+        }
+        return usuarios;
+    }
+
     public static Usuario buscarPorId(int id) throws SQLException, RegistroNaoEncontradoException {
         try (Connection conexao = Conexao.conectar();
                 PreparedStatement declaracao = conexao.prepareStatement("SELECT id, nome, matricula, limite, tipo_usuario FROM usuario WHERE id = ?")) {
