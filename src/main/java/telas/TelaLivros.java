@@ -1,10 +1,13 @@
 package telas;
 
 import gerenciadores.FiltroLivros;
+import gerenciadores.GerenciadorEmprestimos;
 import gerenciadores.GerenciadorLivros;
+import modelos.Emprestimo;
 import modelos.Livro;
 
 import java.sql.SQLException;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 
 import excecoes.*;
@@ -32,10 +35,19 @@ public class TelaLivros extends JFrame implements ActionListener {
         public boolean isCellEditable(int row, int column) {
             return false;
         }
+
+        @Override
+        public Class<?> getColumnClass(int columnIndex) {
+            if (columnIndex == 0 || columnIndex == 4 || columnIndex == 5) {
+                return Integer.class;
+            }
+            return String.class;
+        }
     };
     DefaultTableCellRenderer centralizado = new DefaultTableCellRenderer();
     private final JTable tabela = new JTable(modeloTabela);
     JScrollPane scroll = new JScrollPane(tabela);
+    TableRowSorter<TableModel> ordenador = new TableRowSorter<>(tabela.getModel());
 
     private final JTextField campoTitulo = new JTextField(80);
     private final JTextField campoAutor = new JTextField(40);
@@ -123,6 +135,7 @@ public class TelaLivros extends JFrame implements ActionListener {
 
         tabela.setFillsViewportHeight(true);
         tabela.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        tabela.setRowSorter(ordenador);
 
         centralizado.setHorizontalAlignment(SwingConstants.CENTER);
 
@@ -160,6 +173,8 @@ public class TelaLivros extends JFrame implements ActionListener {
             if (linha == -1) {
                 return;
             }
+
+            linha = tabela.convertRowIndexToModel(linha);
 
             int idLivro = (int) modeloTabela.getValueAt(linha, 0);
 
@@ -199,9 +214,7 @@ public class TelaLivros extends JFrame implements ActionListener {
                     }
                 }
             } else if(e.getSource() == itemListarEmprestimos) {
-                //todo: listar emrpestimos que tem o livro
-                System.out.println("lista dos emprestimos do livro tal");
-
+                listarEmprestimos(idLivro);
             }
         }
 
@@ -284,6 +297,7 @@ public class TelaLivros extends JFrame implements ActionListener {
         int linha = tabela.getSelectedRow();
 
         if (linha != -1) {
+            linha = tabela.convertRowIndexToModel(linha);
             String titulo = modeloTabela.getValueAt(linha, 1).toString();
             String autor = modeloTabela.getValueAt(linha, 2).toString();
             String isbn = modeloTabela.getValueAt(linha, 3).toString();
@@ -554,5 +568,95 @@ public class TelaLivros extends JFrame implements ActionListener {
         popup.add(campos, BorderLayout.CENTER);
         popup.add(botoes, BorderLayout.SOUTH);
         popup.setVisible(true);
+    }
+
+    public void listarEmprestimos(int id) {
+        try {
+            ArrayList<Emprestimo> lista = new ArrayList<>();
+
+            for(Emprestimo emprestimo : GerenciadorEmprestimos.getEmprestimos()) {
+                if(emprestimo.getLivro().getId() == id) {
+                    lista.add(emprestimo);
+                }
+            }
+
+            if(lista.isEmpty()) {
+                UtilidadesTelas.mensagemInformacao(
+                        this,
+                        "O Livro de id " + id + " não possui nenhum empréstimo cadastrado",
+                        "Empréstimos do Livro"
+                );
+                return;
+            }
+
+            String[] colunasEmprestimos = {"ID", "Data", "Previsão", "Devolução", "Multa", "Situação"};
+            DefaultTableModel modeloTabelaEmprestimos = new DefaultTableModel(colunasEmprestimos, 0) {
+                @Override
+                public boolean isCellEditable(int row, int column) {
+                    return false;
+                }
+            };
+
+            JTable tabelaEmprestimos = new JTable(modeloTabelaEmprestimos);
+            JScrollPane scrollEmprestimos = new JScrollPane(tabelaEmprestimos);
+
+            DateTimeFormatter formato = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+            for(Emprestimo emprestimo : lista) {
+                String situacao = emprestimo.estaAberto() ? (emprestimo.estaAtrasado() ? "Atrasado" : "Ativo") : (emprestimo.estaAtrasado() ? "Encerrado (com Atraso)" : "Encerrado");
+                modeloTabelaEmprestimos.addRow(new Object[] {
+                        emprestimo.getId(),
+                        emprestimo.getDataEmprestimo().format(formato),
+                        emprestimo.getDataPrevista().format(formato),
+                        emprestimo.estaAberto() ? "-" : emprestimo.getDataDevolucao().format(formato),
+                        String.format("R$ %.2f", emprestimo.calcMulta()),
+                        situacao
+                });
+            }
+
+            tabelaEmprestimos.setRowHeight(28);
+            tabelaEmprestimos.setIntercellSpacing(new Dimension(8, 1));
+            tabelaEmprestimos.setFillsViewportHeight(true);
+            tabelaEmprestimos.setDefaultRenderer(Object.class, centralizado);
+
+            tabelaEmprestimos.getColumnModel().getColumn(0).setPreferredWidth(45);
+            tabelaEmprestimos.getColumnModel().getColumn(1).setPreferredWidth(95);
+            tabelaEmprestimos.getColumnModel().getColumn(2).setPreferredWidth(95);
+            tabelaEmprestimos.getColumnModel().getColumn(3).setPreferredWidth(95);
+            tabelaEmprestimos.getColumnModel().getColumn(4).setPreferredWidth(80);
+            tabelaEmprestimos.getColumnModel().getColumn(5).setPreferredWidth(150);
+
+
+            JDialog popup = new JDialog(this, "Empréstimos do Livro de Id " + id, true);
+            UtilidadesTelas.ajustarTamanho(popup, 690, 290, 620, 250);
+            popup.setLocationRelativeTo(this);
+            popup.setLayout(new BorderLayout(10, 10));
+
+            JPanel campos = new JPanel(new BorderLayout(0, 10));
+            campos.setBorder(BorderFactory.createEmptyBorder(15, 15, 5, 15));
+
+            JPanel botoes = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 10));
+            JButton botaoFechar = new JButton("Fechar");
+            botoes.add(botaoFechar);
+
+            botaoFechar.addActionListener(new ActionListener() {
+                @Override
+                public void actionPerformed(ActionEvent e) {
+                    popup.dispose();
+                }
+            });
+
+            popup.add(campos, BorderLayout.CENTER);
+            campos.add(scrollEmprestimos, BorderLayout.CENTER);
+            campos.add(botoes, BorderLayout.SOUTH);
+            popup.setVisible(true);
+
+        } catch (SQLException | RegistroNaoEncontradoException e) {
+            UtilidadesTelas.mensagemErro(
+                    this,
+                    "Erro ao Listar Empréstimos: " + e.getMessage(),
+                    "Erro"
+            );
+        }
     }
 }
