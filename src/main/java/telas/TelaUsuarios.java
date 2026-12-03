@@ -15,10 +15,12 @@ import java.util.ArrayList;
 
 public class TelaUsuarios extends JFrame implements ActionListener {
 
-    DefaultTableModel modeloTabela = new DefaultTableModel(new String[]{"ID", "Nome", "Matrícula", "Tipo", "Empréstimos"}, 0) {
+    private final String[] colunas = {"ID", "Nome", "Matrícula", "Tipo", "Empréstimos"};
+    DefaultTableModel modeloTabela = new DefaultTableModel(colunas, 0) {
         @Override public boolean isCellEditable(int row, int column) { return false; }
     };
     JTable tabela = new JTable(modeloTabela);
+    JScrollPane scroll = new JScrollPane(tabela);
 
     private final JTextField campoNome = new JTextField(45);
     private final JTextField campoMatricula = new JTextField(20);
@@ -26,6 +28,7 @@ public class TelaUsuarios extends JFrame implements ActionListener {
     private final JButton botaoCadastrar = new JButton("Cadastrar");
     private final JButton botaoLimpar = new JButton("Limpar");
     private final JButton botaoBuscar = new JButton("Buscar");
+    private final JButton botaoRelatorio = new JButton("Exportar CSV");
     private final JComboBox<FiltroUsuarios> comboFiltro = new JComboBox<>(FiltroUsuarios.values());
     private final JMenuItem itemCopiarNome = new JMenuItem("Copiar Nome");
     private final JMenuItem itemCopiarMatricula = new JMenuItem("Copiar Matrícula");
@@ -34,18 +37,24 @@ public class TelaUsuarios extends JFrame implements ActionListener {
     private final JMenuItem itemListarEmprestimos = new JMenuItem("Listar Empréstimos");
     private boolean buscaAtiva = false;
 
-    public TelaUsuarios() throws SQLException { this(1150, 800, null, JFrame.NORMAL); }
-
     public TelaUsuarios(int largura, int altura, Point posicao, int estado) throws SQLException {
         UtilidadesTelas.configurarTela("Usuários", this, largura, altura, posicao, estado);
 
         JPanel linha1 = new JPanel(new BorderLayout(5, 0)), linha1Dir = new JPanel(new FlowLayout(FlowLayout.RIGHT, 15, 0));
-        JPanel linha2 = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 0)), painelBotoes = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 5));
+        JPanel linha2 = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 0));
+        JPanel painelBotoes = new JPanel(new BorderLayout(15, 5));
+        JPanel painelEsquerdaBotoes = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 5));
+        JPanel painelDireitaBotoes = new JPanel(new FlowLayout(FlowLayout.RIGHT, 15, 5));
         JPanel painelMeio = new JPanel(new GridLayout(3, 1, 0, 5)), painelConteudo = new JPanel(new BorderLayout(0, 10));
 
         add(painelConteudo, BorderLayout.CENTER);
         painelConteudo.add(painelMeio, BorderLayout.NORTH);
-        painelConteudo.add(new JScrollPane(tabela), BorderLayout.CENTER);
+        painelConteudo.add(scroll, BorderLayout.CENTER);
+
+        scroll.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createEmptyBorder(10, 15, 10, 15),
+                BorderFactory.createLineBorder(Color.GRAY, 1)
+        ));
 
         linha1.add(new JPanel(), BorderLayout.WEST);
         linha1.add(UtilidadesTelas.criarCaixa("Nome", campoNome), BorderLayout.CENTER);
@@ -53,11 +62,22 @@ public class TelaUsuarios extends JFrame implements ActionListener {
         linha1.add(linha1Dir, BorderLayout.EAST);
 
         comboTipo.setPreferredSize(new Dimension(200, 26));
+        comboTipo.setBackground(Color.WHITE);
         linha2.add(UtilidadesTelas.criarCaixa("Tipo", comboTipo));
 
-        for (JButton b : new JButton[]{botaoCadastrar, botaoLimpar, botaoBuscar}) { painelBotoes.add(b); b.addActionListener(this); }
-        painelBotoes.add(comboFiltro);
+        for (JButton b : new JButton[]{botaoCadastrar, botaoLimpar, botaoBuscar}) {
+            painelEsquerdaBotoes.add(b);
+            b.addActionListener(this);
+        }
+        painelEsquerdaBotoes.add(comboFiltro);
         comboFiltro.addActionListener(this);
+        comboFiltro.setBackground(Color.WHITE);
+
+        painelDireitaBotoes.add(botaoRelatorio);
+        botaoRelatorio.addActionListener(this);
+
+        painelBotoes.add(painelEsquerdaBotoes, BorderLayout.WEST);
+        painelBotoes.add(painelDireitaBotoes, BorderLayout.EAST);
 
         painelMeio.add(linha1); painelMeio.add(linha2); painelMeio.add(painelBotoes);
 
@@ -113,6 +133,12 @@ public class TelaUsuarios extends JFrame implements ActionListener {
             if (buscaAtiva) { buscaAtiva = false; aplicarFiltro(); }
         } else if (src == comboFiltro) {
             buscaAtiva = false; aplicarFiltro();
+        } else if (src == botaoRelatorio) {
+            try {
+                salvarRelatorio();
+            } catch (SQLException ex) {
+                UtilidadesTelas.mensagemErro(this, "Erro ao carregar usuários: " + ex.getMessage(), "Erro de Conexão");
+            }
         }
     }
 
@@ -245,5 +271,81 @@ public class TelaUsuarios extends JFrame implements ActionListener {
         if (ex.getMessage() != null && ex.getMessage().contains("UNIQUE constraint failed"))
             UtilidadesTelas.mensagemAviso(this, "Já existe um usuário com a matrícula \"" + mat + "\".", "Matrícula duplicada");
         else UtilidadesTelas.mensagemErro(this, prefixo + ex.getMessage(), "Erro");
+    }
+
+    private void salvarRelatorio() throws SQLException {
+        JDialog popup = new JDialog(this, "Exportar CSV", true);
+        UtilidadesTelas.ajustarTamanho(popup, 450, 260, 400, 230);
+        popup.setLocationRelativeTo(this);
+        popup.setLayout(new BorderLayout(10, 10));
+
+        JPanel campos = new JPanel(new GridLayout(2, 1, 0, 5));
+        campos.setBorder(BorderFactory.createEmptyBorder(15, 15, 5, 15));
+
+        int qtdFiltro = modeloTabela.getRowCount();
+        int qtdTotal = GerenciadorUsuarios.getUsuarios().size();
+
+        JComboBox<String> comboSelecao = new JComboBox<>(new String[]{
+                "Apenas o filtro atual (" + qtdFiltro + (qtdFiltro == 1 ? " usuário)" : " usuários)"),
+                "Todos os usuários cadastrados (" + qtdTotal + (qtdTotal == 1 ? " usuário)" : " usuários)")
+        });
+
+        JComboBox<String> comboSeparador = new JComboBox<>(new String[]{
+                "Ponto e vírgula ( ; )",
+                "Vírgula ( , )"
+        });
+
+        campos.add(UtilidadesTelas.criarCaixa("O que deseja exportar?", comboSelecao));
+        campos.add(UtilidadesTelas.criarCaixa("Separador de colunas:", comboSeparador));
+
+        JButton botaoExportar = new JButton("Exportar");
+        JButton botaoCancelar = new JButton("Cancelar");
+
+        JPanel botoes = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 10));
+        botoes.add(botaoExportar);
+        botoes.add(botaoCancelar);
+
+        botaoCancelar.addActionListener(e -> popup.dispose());
+
+        botaoExportar.addActionListener(e -> {
+            try {
+                ArrayList<String[]> linhas = new ArrayList<>();
+
+                if (comboSelecao.getSelectedIndex() == 0) {
+                    for (int i = 0; i < modeloTabela.getRowCount(); i++) {
+                        String[] emp = String.valueOf(modeloTabela.getValueAt(i, 4)).split("/");
+                        linhas.add(new String[]{
+                                String.valueOf(modeloTabela.getValueAt(i, 0)),
+                                String.valueOf(modeloTabela.getValueAt(i, 1)),
+                                String.valueOf(modeloTabela.getValueAt(i, 2)),
+                                String.valueOf(modeloTabela.getValueAt(i, 3)),
+                                emp[0],
+                                emp[1]
+                        });
+                    }
+                } else {
+                    for (Usuario u : GerenciadorUsuarios.getUsuarios()) {
+                        linhas.add(new String[]{
+                                String.valueOf(u.getId()),
+                                u.getNome(),
+                                u.getMatricula(),
+                                u.getTipo(),
+                                String.valueOf(u.getLimite()),
+                                String.valueOf(u.getLimiteMaximo())
+                        });
+                    }
+                }
+
+                String[] colunasCsv = {"ID", "Nome", "Matrícula", "Tipo", "Empréstimos Ativos", "Limite"};
+                Exportador.exportar(popup, colunasCsv, linhas, comboSeparador.getSelectedIndex() == 0 ? ";" : ",");
+
+            } catch (SQLException ex) {
+                UtilidadesTelas.mensagemErro(popup, "Erro ao Exportar: " + ex.getMessage(), "Erro");
+            }
+        });
+
+        popup.add(campos, BorderLayout.CENTER);
+        popup.add(botoes, BorderLayout.SOUTH);
+        popup.setVisible(true);
     }
 }

@@ -26,7 +26,9 @@ public class TelaEmprestimos extends JFrame implements ActionListener {
     private static final int COLUNA_STATUS = 8;
 
     JPanel linhaCaixas = new JPanel(new GridLayout(1, 2, 15, 0));
-    JPanel painelBotoes = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 5));
+    JPanel painelBotoes = new JPanel(new BorderLayout(15, 5));
+    JPanel painelEsquerdaBotoes = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 5));
+    JPanel painelDireitaBotoes = new JPanel(new FlowLayout(FlowLayout.RIGHT, 15, 5));
     JPanel painelMeio = new JPanel(new GridLayout(2, 1, 0, 5));
     JPanel painelTabela = new JPanel(new BorderLayout(15, 15));
     JPanel painelConteudo = new JPanel(new BorderLayout(0, 10));
@@ -49,6 +51,7 @@ public class TelaEmprestimos extends JFrame implements ActionListener {
     private final JButton botaoDevolver = new JButton("Devolver (hoje)");
     private final JButton botaoDevolverData = new JButton("Devolver em outra data...");
     private final JButton botaoLimpar = new JButton("Limpar");
+    private final JButton botaoRelatorio = new JButton("Exportar CSV");
 
     private final JMenuItem itemDevolver = new JMenuItem("Devolver (hoje)");
     private final JMenuItem itemDevolverData = new JMenuItem("Devolver em outra data...");
@@ -111,19 +114,18 @@ public class TelaEmprestimos extends JFrame implements ActionListener {
             }
         });
 
-        painelBotoes.add(botaoEmprestar);
+        painelEsquerdaBotoes.add(botaoEmprestar);
         botaoEmprestar.addActionListener(this);
-        painelBotoes.add(botaoDevolver);
+        painelEsquerdaBotoes.add(botaoDevolver);
         botaoDevolver.addActionListener(this);
         botaoDevolver.setToolTipText("Selecione um empréstimo na tabela e clique para devolver hoje");
-        painelBotoes.add(botaoDevolverData);
+        painelEsquerdaBotoes.add(botaoDevolverData);
         botaoDevolverData.addActionListener(this);
         botaoDevolverData.setToolTipText("Selecione um empréstimo na tabela e informe a data da devolução");
-        painelBotoes.add(botaoLimpar);
+        painelEsquerdaBotoes.add(botaoLimpar);
         botaoLimpar.addActionListener(this);
 
-        painelBotoes.add(new JLabel("Mostrar:"));
-        painelBotoes.add(comboFiltro);
+        painelEsquerdaBotoes.add(comboFiltro);
         comboFiltro.setBackground(Color.WHITE);
         comboFiltro.addActionListener(this);
         comboFiltro.setRenderer(new DefaultListCellRenderer() {
@@ -136,6 +138,12 @@ public class TelaEmprestimos extends JFrame implements ActionListener {
                 return this;
             }
         });
+
+        painelDireitaBotoes.add(botaoRelatorio);
+        botaoRelatorio.addActionListener(this);
+
+        painelBotoes.add(painelEsquerdaBotoes, BorderLayout.WEST);
+        painelBotoes.add(painelDireitaBotoes, BorderLayout.EAST);
 
         painelMeio.add(linhaCaixas);
         painelMeio.add(painelBotoes);
@@ -200,6 +208,9 @@ public class TelaEmprestimos extends JFrame implements ActionListener {
 
             } else if (origem == comboFiltro) {
                 atualizarTabela();
+
+            } else if (origem == botaoRelatorio) {
+                salvarRelatorio();
             }
 
         } catch (SQLException ex) {
@@ -478,5 +489,94 @@ public class TelaEmprestimos extends JFrame implements ActionListener {
 
             return this;
         }
+    }
+
+    private void salvarRelatorio() throws SQLException {
+        int qtdTotal;
+        try {
+            qtdTotal = GerenciadorEmprestimos.getEmprestimos().size();
+        } catch (RegistroNaoEncontradoException ex) {
+            UtilidadesTelas.mensagemErro(this, ex.getMessage(), "Registro Não Encontrado");
+            return;
+        }
+
+        JDialog popup = new JDialog(this, "Exportar CSV", true);
+        UtilidadesTelas.ajustarTamanho(popup, 450, 260, 400, 230);
+        popup.setLocationRelativeTo(this);
+        popup.setLayout(new BorderLayout(10, 10));
+
+        JPanel campos = new JPanel(new GridLayout(2, 1, 0, 5));
+        campos.setBorder(BorderFactory.createEmptyBorder(15, 15, 5, 15));
+
+        int qtdFiltro = modeloTabela.getRowCount();
+
+        JComboBox<String> comboSelecao = new JComboBox<>(new String[]{
+                "Apenas o filtro atual (" + qtdFiltro + (qtdFiltro == 1 ? " empréstimo)" : " empréstimos)"),
+                "Todos os empréstimos cadastrados (" + qtdTotal + (qtdTotal == 1 ? " empréstimo)" : " empréstimos)")
+        });
+
+        JComboBox<String> comboSeparador = new JComboBox<>(new String[]{
+                "Ponto e vírgula ( ; )",
+                "Vírgula ( , )"
+        });
+
+        campos.add(UtilidadesTelas.criarCaixa("O que deseja exportar?", comboSelecao));
+        campos.add(UtilidadesTelas.criarCaixa("Separador de colunas:", comboSeparador));
+
+        JButton botaoExportar = new JButton("Exportar");
+        JButton botaoCancelar = new JButton("Cancelar");
+
+        JPanel botoes = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 10));
+        botoes.add(botaoExportar);
+        botoes.add(botaoCancelar);
+
+        botaoCancelar.addActionListener(e -> popup.dispose());
+
+        botaoExportar.addActionListener(e -> {
+            try {
+                ArrayList<Emprestimo> todos = GerenciadorEmprestimos.getEmprestimos();
+                FiltroEmprestimos filtro = (FiltroEmprestimos) comboFiltro.getSelectedItem();
+                ArrayList<String[]> linhas = new ArrayList<>();
+
+                for (Emprestimo emprestimo : todos) {
+                    if (comboSelecao.getSelectedIndex() == 0 && !passaNoFiltro(emprestimo, filtro)) {
+                        continue;
+                    }
+
+                    String devolucao = emprestimo.estaAberto() ? "-" : emprestimo.getDataDevolucao().format(formatoData);
+                    String status;
+                    if (!emprestimo.estaAberto()) {
+                        status = "ENCERRADO";
+                    } else if (emprestimo.estaAtrasado()) {
+                        status = "ATRASADO";
+                    } else {
+                        status = "ATIVO";
+                    }
+
+                    linhas.add(new String[]{
+                            String.valueOf(emprestimo.getId()),
+                            emprestimo.getUsuario().getNome() + " (" + emprestimo.getUsuario().getTipo() + ")",
+                            emprestimo.getLivro().getTitulo(),
+                            emprestimo.getDataEmprestimo().format(formatoData),
+                            emprestimo.getDataPrevista().format(formatoData),
+                            devolucao,
+                            String.valueOf(emprestimo.calcAtraso()),
+                            String.format("R$ %.2f", emprestimo.calcMulta()),
+                            status
+                    });
+                }
+
+                Exportador.exportar(popup, colunas, linhas, comboSeparador.getSelectedIndex() == 0 ? ";" : ",");
+
+            } catch (SQLException ex) {
+                UtilidadesTelas.mensagemErro(popup, "Erro ao Exportar: " + ex.getMessage(), "Erro");
+            } catch (RegistroNaoEncontradoException ex) {
+                UtilidadesTelas.mensagemErro(popup, ex.getMessage(), "Registro Não Encontrado");
+            }
+        });
+
+        popup.add(campos, BorderLayout.CENTER);
+        popup.add(botoes, BorderLayout.SOUTH);
+        popup.setVisible(true);
     }
 }
