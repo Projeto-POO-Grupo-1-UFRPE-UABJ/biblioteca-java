@@ -32,10 +32,23 @@ public class GerenciadorUsuarios {
     }
 
     public static ArrayList<Usuario> buscarUsuarios(Integer id, String nome, String matricula, String tipo) throws SQLException {
-        if (id == null && nome == null && matricula == null && tipo == null) {
-            return getUsuarios();
+        String nomeBusca = nome == null ? "" : nome.trim().toLowerCase();
+        String matriculaBusca = matricula == null ? "" : matricula.trim().toLowerCase();
+        boolean qualquerTipo = tipo == null || tipo.isBlank() || "Todos".equalsIgnoreCase(tipo.trim());
+
+        ArrayList<Usuario> usuariosEncontrados = new ArrayList<>();
+
+        for (Usuario usuario : UsuarioDAO.listar()) {
+            if ((id == null || usuario.getId() == id) &&
+                usuario.getNome().toLowerCase().contains(nomeBusca) &&
+                usuario.getMatricula().toLowerCase().contains(matriculaBusca) &&
+                (qualquerTipo || usuario.getTipo().equalsIgnoreCase(tipo.trim()))) {
+
+                usuariosEncontrados.add(usuario);
+            }
         }
-        return UsuarioDAO.buscar(id, nome, matricula, tipo);
+
+        return usuariosEncontrados;
     }
 
     public static ArrayList<Usuario> buscarUsuarios(Integer id, String nome, String matricula, String tipo, FiltroUsuarios filtro) throws SQLException {
