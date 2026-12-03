@@ -5,7 +5,7 @@ import utilitarios.UtilidadesTelas;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
-import java.sql.SQLException;
+import excecoes.PersistenciaException;
 
 public class TelaMenu extends JFrame implements ActionListener {
 
@@ -73,7 +73,7 @@ public class TelaMenu extends JFrame implements ActionListener {
                 menuLivros.setVisible(true);
                 this.dispose();
             }
-        } catch (SQLException ex) {
+        } catch (PersistenciaException ex) {
             UtilidadesTelas.mensagemErro(this, "Erro ao conectar com o banco de dados: " + ex.getMessage(), "Erro de Conexão");
         }
     }
