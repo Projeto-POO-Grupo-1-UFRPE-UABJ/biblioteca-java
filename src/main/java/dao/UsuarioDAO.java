@@ -34,25 +34,6 @@ public class UsuarioDAO {
         }
         return usuarios;
     }
-    
-    public static ArrayList<Usuario> buscarPorNomeOuMatricula(String termo) throws SQLException {
-        String sql = "SELECT id, nome, matricula, limite, tipo_usuario FROM usuario WHERE nome LIKE ? OR matricula LIKE ? ORDER BY id";
-        ArrayList<Usuario> usuarios = new ArrayList<>();
-
-        try (Connection conexao = Conexao.conectar();
-                PreparedStatement declaracao = conexao.prepareStatement(sql)) {
-
-            declaracao.setString(1, "%" + termo + "%");
-            declaracao.setString(2, "%" + termo + "%");
-
-            try (ResultSet rs = declaracao.executeQuery()) {
-                while (rs.next()) {
-                    usuarios.add(montarUsuario(rs));
-                }
-            }
-        }
-        return usuarios;
-    }
 
     public static ArrayList<Usuario> buscar(Integer id, String nome, String matricula, String tipo) throws SQLException {
         String sql = "SELECT id, nome, matricula, limite, tipo_usuario FROM usuario WHERE (? IS NULL OR id = ?) " +
