@@ -3,6 +3,7 @@ package telas;
 import dao.*;
 import excecoes.RegistroNaoEncontradoException;
 import modelos.*;
+import utilitarios.*;
 
 import javax.swing.*;
 import javax.swing.table.*;
@@ -38,7 +39,7 @@ public class TelaUsuarios extends JFrame implements ActionListener {
     public TelaUsuarios() throws SQLException { this(1150, 800, null, JFrame.NORMAL); }
 
     public TelaUsuarios(int largura, int altura, Point posicao, int estado) throws SQLException {
-        Utilidades.configurarTela("Usuários", this, largura, altura, posicao, estado);
+        UtilidadesTelas.configurarTela("Usuários", this, largura, altura, posicao, estado);
 
         JPanel linha1 = new JPanel(new BorderLayout(5, 0)), linha1Dir = new JPanel(new FlowLayout(FlowLayout.RIGHT, 15, 0));
         JPanel linha2 = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 0)), painelBotoes = new JPanel(new FlowLayout(FlowLayout.LEFT, 15, 5));
@@ -49,12 +50,12 @@ public class TelaUsuarios extends JFrame implements ActionListener {
         painelConteudo.add(new JScrollPane(tabela), BorderLayout.CENTER);
 
         linha1.add(new JPanel(), BorderLayout.WEST);
-        linha1.add(Utilidades.criarCaixa("Nome", campoNome), BorderLayout.CENTER);
-        linha1Dir.add(Utilidades.criarCaixa("Matrícula", campoMatricula));
+        linha1.add(UtilidadesTelas.criarCaixa("Nome", campoNome), BorderLayout.CENTER);
+        linha1Dir.add(UtilidadesTelas.criarCaixa("Matrícula", campoMatricula));
         linha1.add(linha1Dir, BorderLayout.EAST);
 
         comboTipo.setPreferredSize(new Dimension(200, 26));
-        linha2.add(criarCaixa("Tipo", comboTipo));
+        linha2.add(UtilidadesTelas.criarCaixa("Tipo", comboTipo));
 
         for (JButton b : new JButton[]{botaoCadastrar, botaoLimpar, botaoBuscar}) { painelBotoes.add(b); b.addActionListener(this); }
         painelBotoes.add(comboFiltro);
@@ -79,7 +80,7 @@ public class TelaUsuarios extends JFrame implements ActionListener {
         atualizarTabela(UsuarioDAO.listar());
 
         for (JMenuItem item : new JMenuItem[]{itemCopiarNome, itemCopiarMatricula, itemEditar, itemRemover, itemListarEmprestimos}) item.addActionListener(this);
-        Utilidades.configurarMenuTabela(tabela, itemCopiarNome, itemCopiarMatricula, itemEditar, itemRemover, itemListarEmprestimos);
+        UtilidadesTelas.configurarMenuTabela(tabela, itemCopiarNome, itemCopiarMatricula, itemEditar, itemRemover, itemListarEmprestimos);
     }
 
     private JPanel criarCaixa(String titulo, JComponent comp) {
@@ -103,7 +104,7 @@ public class TelaUsuarios extends JFrame implements ActionListener {
                 String txt = modeloTabela.getValueAt(linha, src == itemCopiarNome ? 1 : 2).toString();
                 Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(txt), null);
             } else if (src == itemEditar) editar(id, linha);
-            else if (src == itemRemover && Utilidades.confirmarAcao(this, "Tem certeza que deseja apagar o usuário de ID " + id + "?", "Confirmar Exclusão")) remover(id);
+            else if (src == itemRemover && UtilidadesTelas.confirmarAcao(this, "Tem certeza que deseja apagar o usuário de ID " + id + "?", "Confirmar Exclusão")) remover(id);
             else if (src == itemListarEmprestimos) listarEmprestimos(id);
             return;
         }
@@ -135,34 +136,34 @@ public class TelaUsuarios extends JFrame implements ActionListener {
                 if (ok) resultado.add(u);
             }
             atualizarTabela(resultado);
-        } catch (SQLException ex) { Utilidades.mensagemErro(this, "Erro ao listar usuários: " + ex.getMessage(), "Erro de Conexão"); }
+        } catch (SQLException ex) { UtilidadesTelas.mensagemErro(this, "Erro ao listar usuários: " + ex.getMessage(), "Erro de Conexão"); }
     }
 
     private void cadastrar() {
         String nome = campoNome.getText().trim(), mat = campoMatricula.getText().trim(), tipo = (String) comboTipo.getSelectedItem();
-        if (nome.isEmpty() || mat.isEmpty()) { Utilidades.mensagemAviso(this, "Preencha os campos Nome e Matrícula.", "Campos obrigatórios"); return; }
-        if (!"Aluno".equals(tipo) && !"Professor".equals(tipo)) { Utilidades.mensagemAviso(this, "Selecione o tipo (Aluno ou Professor).", "Tipo inválido"); return; }
+        if (nome.isEmpty() || mat.isEmpty()) { UtilidadesTelas.mensagemAviso(this, "Preencha os campos Nome e Matrícula.", "Campos obrigatórios"); return; }
+        if (!"Aluno".equals(tipo) && !"Professor".equals(tipo)) { UtilidadesTelas.mensagemAviso(this, "Selecione o tipo (Aluno ou Professor).", "Tipo inválido"); return; }
         try {
             UsuarioDAO.cadastrar("Professor".equals(tipo) ? new Professor(0, nome, mat) : new Aluno(0, nome, mat));
             campoNome.setText(""); campoMatricula.setText(""); comboTipo.setSelectedIndex(0);
             buscaAtiva = false; aplicarFiltro();
-            Utilidades.mensagemInformacao(this, "Usuário cadastrado com sucesso!", "Sucesso");
+            UtilidadesTelas.mensagemInformacao(this, "Usuário cadastrado com sucesso!", "Sucesso");
         } catch (SQLException ex) { tratarErroSql(ex, mat, "Erro ao cadastrar usuário: "); }
     }
 
     private void remover(int id) {
         try {
             if (UsuarioDAO.buscarPorId(id).getLimite() > 0) {
-                Utilidades.mensagemAviso(this, "Não é possível remover um usuário que possui empréstimos ativos.", "Operação não permitida"); return;
+                UtilidadesTelas.mensagemAviso(this, "Não é possível remover um usuário que possui empréstimos ativos.", "Operação não permitida"); return;
             }
             UsuarioDAO.remover(id); aplicarFiltro();
-            Utilidades.mensagemInformacao(this, "O usuário foi removido com sucesso!", "Sucesso");
+            UtilidadesTelas.mensagemInformacao(this, "O usuário foi removido com sucesso!", "Sucesso");
         } catch (RegistroNaoEncontradoException ex) {
-            Utilidades.mensagemAviso(this, ex.getMessage(), "Usuário não encontrado"); aplicarFiltro();
+            UtilidadesTelas.mensagemAviso(this, ex.getMessage(), "Usuário não encontrado"); aplicarFiltro();
         } catch (SQLException ex) {
             String msg = ex.getMessage() != null && ex.getMessage().contains("FOREIGN KEY constraint failed")
                     ? "Não é possível remover um usuário que possui empréstimos registrados." : "Erro ao conectar com o banco: " + ex.getMessage();
-            Utilidades.mensagemAviso(this, msg, "Operação não permitida");
+            UtilidadesTelas.mensagemAviso(this, msg, "Operação não permitida");
         }
     }
 
@@ -177,16 +178,16 @@ public class TelaUsuarios extends JFrame implements ActionListener {
         bCancelar.addActionListener(ev -> popup.dispose());
         bSalvar.addActionListener(ev -> {
             String n = cNome.getText().trim(), m = cMat.getText().trim();
-            if (n.isEmpty() || m.isEmpty()) { Utilidades.mensagemAviso(this, "Preencha Nome e Matrícula.", "Campos obrigatórios"); return; }
+            if (n.isEmpty() || m.isEmpty()) { UtilidadesTelas.mensagemAviso(this, "Preencha Nome e Matrícula.", "Campos obrigatórios"); return; }
             try {
                 Usuario u = UsuarioDAO.buscarPorId(id);
                 u.setNome(n); u.setMatricula(m); UsuarioDAO.atualizar(u);
                 aplicarFiltro(); popup.dispose();
-                Utilidades.mensagemInformacao(this, "Usuário atualizado com sucesso!", "Sucesso");
+                UtilidadesTelas.mensagemInformacao(this, "Usuário atualizado com sucesso!", "Sucesso");
             } catch (SQLException ex) { tratarErroSql(ex, m, "Erro ao atualizar: "); }
-            catch (RegistroNaoEncontradoException ex) { Utilidades.mensagemErro(this, ex.getMessage(), "Erro"); popup.dispose(); aplicarFiltro(); }
+            catch (RegistroNaoEncontradoException ex) { UtilidadesTelas.mensagemErro(this, ex.getMessage(), "Erro"); popup.dispose(); aplicarFiltro(); }
         });
-        exibirDialogo(popup, criarPainelCampos(Utilidades.criarCaixa("Nome", cNome), Utilidades.criarCaixa("Matrícula", cMat), criarCaixa("Tipo", cTipo)), bSalvar, bCancelar);
+        exibirDialogo(popup, criarPainelCampos(UtilidadesTelas.criarCaixa("Nome", cNome), UtilidadesTelas.criarCaixa("Matrícula", cMat), UtilidadesTelas.criarCaixa("Tipo", cTipo)), bSalvar, bCancelar);
     }
 
     private void buscar() {
@@ -199,7 +200,7 @@ public class TelaUsuarios extends JFrame implements ActionListener {
             String idTxt = cId.getText().trim(), nomeB = cNome.getText().trim().toLowerCase(), matB = cMat.getText().trim().toLowerCase(), tipoB = (String) cTipo.getSelectedItem();
             Integer idF = null;
             if (!idTxt.isEmpty()) {
-                try { idF = Integer.parseInt(idTxt); } catch (NumberFormatException ex) { Utilidades.mensagemAviso(this, "O ID deve ser um número inteiro.", "ID inválido"); return; }
+                try { idF = Integer.parseInt(idTxt); } catch (NumberFormatException ex) { UtilidadesTelas.mensagemAviso(this, "O ID deve ser um número inteiro.", "ID inválido"); return; }
             }
             try {
                 ArrayList<Usuario> achados = new ArrayList<>();
@@ -207,21 +208,21 @@ public class TelaUsuarios extends JFrame implements ActionListener {
                     if ((idF == null || u.getId() == idF) && u.getNome().toLowerCase().contains(nomeB) && u.getMatricula().toLowerCase().contains(matB)
                             && ("Todos".equals(tipoB) || u.getTipo().equalsIgnoreCase(tipoB))) achados.add(u);
                 }
-                if (achados.isEmpty()) { Utilidades.mensagemInformacao(this, "Nenhum usuário encontrado.", "Busca"); return; }
+                if (achados.isEmpty()) { UtilidadesTelas.mensagemInformacao(this, "Nenhum usuário encontrado.", "Busca"); return; }
                 buscaAtiva = !(idF == null && nomeB.isEmpty() && matB.isEmpty() && "Todos".equals(tipoB));
                 atualizarTabela(achados);
                 tabela.setRowSelectionInterval(0, 0);
                 popup.dispose();
-            } catch (SQLException ex) { Utilidades.mensagemErro(this, "Erro ao buscar usuários: " + ex.getMessage(), "Erro de Conexão"); }
+            } catch (SQLException ex) { UtilidadesTelas.mensagemErro(this, "Erro ao buscar usuários: " + ex.getMessage(), "Erro de Conexão"); }
         });
-        exibirDialogo(popup, criarPainelCampos(Utilidades.criarCaixa("ID", cId), Utilidades.criarCaixa("Nome", cNome), Utilidades.criarCaixa("Matrícula", cMat), criarCaixa("Tipo", cTipo)), bBuscar, bCancelar);
+        exibirDialogo(popup, criarPainelCampos(UtilidadesTelas.criarCaixa("ID", cId), UtilidadesTelas.criarCaixa("Nome", cNome), UtilidadesTelas.criarCaixa("Matrícula", cMat), UtilidadesTelas.criarCaixa("Tipo", cTipo)), bBuscar, bCancelar);
     }
 
     private void listarEmprestimos(int idUsuario) {
         try {
             ArrayList<Emprestimo> lista = new ArrayList<>();
             for (Emprestimo emp : EmprestimoDAO.listar()) if (emp.getUsuario().getId() == idUsuario) lista.add(emp);
-            if (lista.isEmpty()) { Utilidades.mensagemInformacao(this, "Este usuário não possui empréstimos.", "Empréstimos - ID " + idUsuario); return; }
+            if (lista.isEmpty()) { UtilidadesTelas.mensagemInformacao(this, "Este usuário não possui empréstimos.", "Empréstimos - ID " + idUsuario); return; }
 
             DefaultTableModel mod = new DefaultTableModel(new String[]{"ID", "Livro", "Empréstimo", "Previsão", "Devolução", "Situação", "Multa"}, 0) {
                 @Override public boolean isCellEditable(int r, int c) { return false; }
@@ -234,12 +235,12 @@ public class TelaUsuarios extends JFrame implements ActionListener {
             JTable tab = new JTable(mod); tab.setRowHeight(26); tab.getTableHeader().setReorderingAllowed(false);
             JButton bFechar = new JButton("Fechar"); bFechar.addActionListener(ev -> popup.dispose());
             exibirDialogo(popup, new JScrollPane(tab), bFechar);
-        } catch (SQLException | RegistroNaoEncontradoException ex) { Utilidades.mensagemErro(this, "Erro ao carregar empréstimos: " + ex.getMessage(), "Erro"); }
+        } catch (SQLException | RegistroNaoEncontradoException ex) { UtilidadesTelas.mensagemErro(this, "Erro ao carregar empréstimos: " + ex.getMessage(), "Erro"); }
     }
 
     private JDialog criarDialogo(String titulo, int w, int h, int minW, int minH) {
         JDialog d = new JDialog(this, titulo, true);
-        Utilidades.ajustarTamanho(d, w, h, minW, minH); d.setLocationRelativeTo(this); d.setLayout(new BorderLayout(10, 10));
+        UtilidadesTelas.ajustarTamanho(d, w, h, minW, minH); d.setLocationRelativeTo(this); d.setLayout(new BorderLayout(10, 10));
         return d;
     }
 
@@ -258,7 +259,7 @@ public class TelaUsuarios extends JFrame implements ActionListener {
 
     private void tratarErroSql(SQLException ex, String mat, String prefixo) {
         if (ex.getMessage() != null && ex.getMessage().contains("UNIQUE constraint failed"))
-            Utilidades.mensagemAviso(this, "Já existe um usuário com a matrícula \"" + mat + "\".", "Matrícula duplicada");
-        else Utilidades.mensagemErro(this, prefixo + ex.getMessage(), "Erro");
+            UtilidadesTelas.mensagemAviso(this, "Já existe um usuário com a matrícula \"" + mat + "\".", "Matrícula duplicada");
+        else UtilidadesTelas.mensagemErro(this, prefixo + ex.getMessage(), "Erro");
     }
 }
