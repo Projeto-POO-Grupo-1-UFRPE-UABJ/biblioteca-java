@@ -8,7 +8,6 @@ import modelos.Emprestimo;
 import modelos.Livro;
 import modelos.Usuario;
 
-import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -61,7 +60,7 @@ public class TelaEmprestimos extends JFrame implements ActionListener {
     private final DateTimeFormatter formatoData = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
 
-    public TelaEmprestimos(int largura, int altura, Point posicao, int estado) throws SQLException {
+    public TelaEmprestimos(int largura, int altura, Point posicao, int estado) throws PersistenciaException {
         UtilidadesTelas.configurarTela("Empréstimos", this, largura, altura, posicao, estado);
 
         this.add(textoResumo, BorderLayout.SOUTH);
@@ -150,6 +149,7 @@ public class TelaEmprestimos extends JFrame implements ActionListener {
 
         tabela.setFillsViewportHeight(true);
         tabela.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        tabela.getTableHeader().setReorderingAllowed(false);
         tabela.setDefaultRenderer(Object.class, new RenderizadorEmprestimos());
 
         tabela.getColumnModel().getColumn(0).setPreferredWidth(45);
@@ -207,7 +207,7 @@ public class TelaEmprestimos extends JFrame implements ActionListener {
                 salvarRelatorio();
             }
 
-        } catch (SQLException ex) {
+        } catch (PersistenciaException ex) {
             UtilidadesTelas.mensagemErro(
                     this,
                     "Erro ao conectar com o banco de dados: " + ex.getMessage(),
@@ -216,12 +216,12 @@ public class TelaEmprestimos extends JFrame implements ActionListener {
         }
     }
 
-    private void recarregar() throws SQLException {
+    private void recarregar() throws PersistenciaException {
         carregarCombos();
         atualizarTabela();
     }
 
-    private void carregarCombos() throws SQLException {
+    private void carregarCombos() throws PersistenciaException {
         Usuario usuarioSelecionado = (Usuario) comboUsuario.getSelectedItem();
         Livro livroSelecionado = (Livro) comboLivro.getSelectedItem();
 
@@ -244,7 +244,7 @@ public class TelaEmprestimos extends JFrame implements ActionListener {
         }
     }
 
-    private void atualizarTabela() throws SQLException {
+    private void atualizarTabela() throws PersistenciaException {
         ArrayList<Emprestimo> todos;
         try {
             todos = GerenciadorEmprestimos.getEmprestimos();
@@ -326,7 +326,7 @@ public class TelaEmprestimos extends JFrame implements ActionListener {
         }
     }
 
-    private void emprestar() throws SQLException {
+    private void emprestar() throws PersistenciaException {
         Usuario usuarioSelecionado = (Usuario) comboUsuario.getSelectedItem();
         Livro livroSelecionado = (Livro) comboLivro.getSelectedItem();
 
@@ -364,7 +364,7 @@ public class TelaEmprestimos extends JFrame implements ActionListener {
         recarregar();
     }
 
-    private void devolver(boolean escolherData) throws SQLException {
+    private void devolver(boolean escolherData) throws PersistenciaException {
         int linha = tabela.getSelectedRow();
         if (linha == -1) {
             UtilidadesTelas.mensagemAviso(this, "Selecione um empréstimo na tabela.", "Nenhum empréstimo selecionado");
@@ -372,6 +372,25 @@ public class TelaEmprestimos extends JFrame implements ActionListener {
         }
 
         int id = (int) modeloTabela.getValueAt(linha, COLUNA_ID);
+
+        Emprestimo selecionado;
+        try {
+            selecionado = GerenciadorEmprestimos.buscarEmprestimo(id);
+        } catch (RegistroNaoEncontradoException ex) {
+            UtilidadesTelas.mensagemErro(this, ex.getMessage(), "Registro Não Encontrado");
+            recarregar();
+            return;
+        }
+
+        if (!selecionado.estaAberto()) {
+            UtilidadesTelas.mensagemAviso(
+                    this,
+                    "Não é possível encerrar este empréstimo pois ele já foi encerrado anteriormente na data: "
+                            + selecionado.getDataDevolucao().format(formatoData),
+                    "Operação não permitida"
+            );
+            return;
+        }
 
         LocalDate data = null;
         if (escolherData) {
@@ -430,7 +449,7 @@ public class TelaEmprestimos extends JFrame implements ActionListener {
         recarregar();
     }
 
-    private void apagar() throws SQLException {
+    private void apagar() throws PersistenciaException {
         int linha = tabela.getSelectedRow();
         if (linha == -1) {
             UtilidadesTelas.mensagemAviso(this, "Selecione um empréstimo na tabela.", "Nenhum empréstimo selecionado");
@@ -485,7 +504,7 @@ public class TelaEmprestimos extends JFrame implements ActionListener {
         }
     }
 
-    private void salvarRelatorio() throws SQLException {
+    private void salvarRelatorio() throws PersistenciaException {
         int qtdTotal;
         try {
             qtdTotal = GerenciadorEmprestimos.getEmprestimos().size();
@@ -610,7 +629,7 @@ public class TelaEmprestimos extends JFrame implements ActionListener {
                     UtilidadesTelas.mensagemAviso(popup, "Data inválida. Use o formato dd/mm/aaaa.", "Data inválida");
                 } catch (IllegalArgumentException ex) {
                     UtilidadesTelas.mensagemAviso(popup, ex.getMessage(), "Período inválido");
-                } catch (SQLException ex) {
+                } catch (PersistenciaException ex) {
                     UtilidadesTelas.mensagemErro(popup, "Erro ao Exportar: " + ex.getMessage(), "Erro");
                 } catch (RegistroNaoEncontradoException ex) {
                     UtilidadesTelas.mensagemErro(popup, ex.getMessage(), "Registro Não Encontrado");
