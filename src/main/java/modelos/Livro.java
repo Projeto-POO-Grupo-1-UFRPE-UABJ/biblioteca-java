@@ -3,7 +3,7 @@ package modelos;
 import excecoes.*;
 
 public class Livro {
-    private final int id;
+    private int id;
     private String titulo;
     private String autor;
     private String isbn;
@@ -52,6 +52,10 @@ public class Livro {
         return exemplaresDisponiveis;
     }
 
+    public void setId(int id) {
+        this.id = id;
+    }
+
     public void setTitulo(String titulo) {
         this.titulo = titulo;
     }
@@ -64,12 +68,20 @@ public class Livro {
         this.isbn = isbn;
     }
 
-    public void setTotalExemplares(int totalExemplares) {
-        this.totalExemplares = totalExemplares;
-    }
+    public void alterarEstoque(int novoTotal) throws OperacaoInvalidaException {
+        if (novoTotal < 0) {
+            throw new OperacaoInvalidaException("O estoque não pode ser negativo.");
+        }
 
-    public void setExemplaresDisponiveis(int exemplaresDisponiveis) {
-        this.exemplaresDisponiveis = exemplaresDisponiveis;
+        int emprestados = this.totalExemplares - this.exemplaresDisponiveis;
+        if (novoTotal < emprestados) {
+            throw new OperacaoInvalidaException(
+                    "O novo estoque (" + novoTotal + ") não pode ser menor que a quantidade de livros emprestados (" + emprestados + ")."
+            );
+        }
+
+        this.totalExemplares = novoTotal;
+        this.exemplaresDisponiveis = novoTotal - emprestados;
     }
     
     public boolean temExemplar() {

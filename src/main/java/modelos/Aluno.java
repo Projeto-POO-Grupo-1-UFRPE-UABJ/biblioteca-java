@@ -9,6 +9,10 @@ public class Aluno extends Usuario {
 		public Aluno(int id, String nome, String matricula, int limite) {
     		super(id, nome, matricula, limite);
 		}
+
+		public Aluno(int id, String nome, String matricula, int limite, double multaPendente) {
+			super(id, nome, matricula, limite, multaPendente);
+		}
 	 
 	    @Override
 	    public int getPrazo() {

@@ -186,19 +186,11 @@ public class TelaLivros extends JFrame implements ActionListener {
                     try {
                         remover(idLivro);
                     } catch (PersistenciaException ex) {
-                        if (ex.getMessage() != null && ex.getMessage().contains("FOREIGN KEY constraint failed")) {
-                            UtilidadesTelas.mensagemAviso(
-                                    this,
-                                    "Este livro não pode ser removido porque está vinculado a um empréstimo registrado.",
-                                    "Operação não permitida"
-                            );
-                        } else {
-                            UtilidadesTelas.mensagemErro(
-                                    this,
-                                    "Erro ao conectar com o banco de dados: " + ex.getMessage(),
-                                    "Erro de Conexão"
-                            );
-                        }
+                        UtilidadesTelas.mensagemErro(
+                                this,
+                                "Erro ao conectar com o banco de dados: " + ex.getMessage(),
+                                "Erro de Conexão"
+                        );
                     } catch (OperacaoInvalidaException ex) {
                         UtilidadesTelas.mensagemAviso(
                                 this,

@@ -11,7 +11,8 @@ public class Conexao {
                 nome TEXT NOT NULL,
                 matricula TEXT NOT NULL UNIQUE,
                 limite INTEGER NOT NULL,
-                tipo_usuario TEXT NOT NULL
+                tipo_usuario TEXT NOT NULL,
+                multa_pendente REAL NOT NULL DEFAULT 0
             );""";
 
     private static final String TABELALIVROS = """

@@ -4,7 +4,7 @@
 
     <groupId>com.uabjoteca</groupId>
     <artifactId>biblioteca</artifactId>
-    <version>ENTREGA-3</version>
+    <version>ENTREGA-4</version>
 
     <properties>
         <maven.compiler.source>17</maven.compiler.source>

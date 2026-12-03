@@ -11,6 +11,7 @@ import modelos.Usuario;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 
 import excecoes.*;
@@ -84,8 +85,9 @@ public class TelaEmprestimos extends JFrame implements ActionListener {
             public Component getListCellRendererComponent(JList<?> lista, Object valor, int indice, boolean selecionado, boolean foco) {
                 super.getListCellRendererComponent(lista, valor, indice, selecionado, foco);
                 if (valor instanceof Usuario u) {
+                    String multaTxt = u.temMulta() ? String.format(" - MULTA: R$ %.2f", u.getMultaPendente()) : "";
                     setText(u.getId() + " - " + u.getNome() + " (" + u.getTipo() + ") - Matrícula " + u.getMatricula()
-                            + " - Empréstimos: " + u.getLimite() + "/" + u.getLimiteMaximo());
+                            + " - Empréstimos: " + u.getLimite() + "/" + u.getLimiteMaximo() + multaTxt);
                 } else {
                     setText("Selecione um usuário...");
                 }
@@ -350,11 +352,11 @@ public class TelaEmprestimos extends JFrame implements ActionListener {
                     "Empréstimo registrado com sucesso!\n\n"
                             + "Usuário: " + usuario.getNome() + " (" + usuario.getTipo() + ")\n"
                             + "Livro: " + livro.getTitulo() + "\n"
-                            + "Devolver até: " + emprestimo.getDataPrevista().format(formatoData),
+                            + "Devolver até: " + emprestimo.getDataPrevista().format(formatoData) + " (" + LocalDate.now().until(emprestimo.getDataPrevista(), ChronoUnit.DAYS) + " dias)",
                     "SUCESSO"
             );
 
-        } catch (LimiteEmprestimosException | LivroIndisponivelException ex) {
+        } catch (LimiteEmprestimosException | LivroIndisponivelException | MultaPendenteException ex) {
             UtilidadesTelas.mensagemAviso(this, ex.getMessage(), "Operação não permitida");
 
         } catch (RegistroNaoEncontradoException ex) {

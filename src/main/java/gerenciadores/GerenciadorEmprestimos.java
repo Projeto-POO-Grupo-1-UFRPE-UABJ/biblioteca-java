@@ -18,7 +18,23 @@ public class GerenciadorEmprestimos {
     }
 
     public static Emprestimo realizarEmprestimo(Usuario usuario, Livro livro)
-            throws LivroIndisponivelException, LimiteEmprestimosException, PersistenciaException {
+            throws LivroIndisponivelException, LimiteEmprestimosException, MultaPendenteException, PersistenciaException, RegistroNaoEncontradoException {
+        if (usuario.temMulta()) {
+            throw new MultaPendenteException(String.format(
+                    "O usuário possui multa pendente de R$ %.2f e não pode pegar outro livro.",
+                    usuario.getMultaPendente()
+            ));
+        }
+
+        for (Emprestimo e : EmprestimoDAO.listar()) {
+            if (e.getUsuario().getId() == usuario.getId() && e.estaAberto() && e.estaAtrasado()) {
+                throw new MultaPendenteException(String.format(
+                        "O usuário possui um empréstimo em atraso (ID %d) com multa acumulada de R$ %.2f.",
+                        e.getId(), e.calcMulta()
+                ));
+            }
+        }
+
         Emprestimo emprestimo = new Emprestimo(0, usuario, livro);
         return EmprestimoDAO.registrarEmprestimo(emprestimo);
     }

@@ -11,7 +11,7 @@ public class EmprestimoDAO {
 
     private static final String SELECT = """
             SELECT e.id, e.id_livro, e.data_emprestimo, e.data_prevista, e.data_devolucao, e.multa,
-                   u.id AS id_usuario, u.nome, u.matricula, u.limite, u.tipo_usuario
+                   u.id AS id_usuario, u.nome, u.matricula, u.limite, u.tipo_usuario, u.multa_pendente
             FROM emprestimo e
             JOIN usuario u ON u.id = e.id_usuario""";
 
@@ -154,11 +154,12 @@ public class EmprestimoDAO {
     private static Emprestimo montarEmprestimo(ResultSet rs) throws SQLException, PersistenciaException, RegistroNaoEncontradoException {
         Livro livro = LivroDAO.buscarPorId(rs.getInt("id_livro"));
         int limite = rs.getInt("limite");
+        double multaPendente = rs.getDouble("multa_pendente");
         Usuario usuario;
         if ("Professor".equalsIgnoreCase(rs.getString("tipo_usuario"))) {
-            usuario = new Professor(rs.getInt("id_usuario"), rs.getString("nome"), rs.getString("matricula"), limite);
+            usuario = new Professor(rs.getInt("id_usuario"), rs.getString("nome"), rs.getString("matricula"), limite, multaPendente);
         } else {
-            usuario = new Aluno(rs.getInt("id_usuario"), rs.getString("nome"), rs.getString("matricula"), limite);
+            usuario = new Aluno(rs.getInt("id_usuario"), rs.getString("nome"), rs.getString("matricula"), limite, multaPendente);
         }
         String devolucao = rs.getString("data_devolucao");
         return new Emprestimo(

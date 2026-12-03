@@ -12,8 +12,15 @@ public class Emprestimo {
 	private LocalDate dataDevolucao;
 	private final Usuario usuario;
 	private final Livro livro;
-	
-	public Emprestimo(int id, Usuario usuario, Livro livro) throws LivroIndisponivelException, LimiteEmprestimosException {
+
+	public Emprestimo(int id, Usuario usuario, Livro livro) throws LivroIndisponivelException, LimiteEmprestimosException, MultaPendenteException {
+		if (usuario.temMulta()) {
+			throw new MultaPendenteException(String.format(
+					"O usuário possui multa pendente de R$ %.2f e não pode pegar outro livro.",
+					usuario.getMultaPendente()
+			));
+		}
+
 		if(!usuario.temLimite()) {
 			throw new LimiteEmprestimosException("O usuário já alcançou o limite de " + usuario.getLimiteMaximo() + " empréstimos simultâneos.");
 		}
@@ -94,11 +101,16 @@ public class Emprestimo {
 		if(this.dataDevolucao != null) {
 			throw new EmprestimoEncerradoException("Não é possível encerrar este empréstimo pois ele já foi encerrado anteriormente na data: " + this.dataDevolucao);
 		}
-		
+
 		this.dataDevolucao = dataDevolucao;
 		usuario.subtrairLimite();
 		livro.devolverExemplar();
-		
-		return calcMulta();
+
+		double multa = calcMulta();
+		if (multa > 0) {
+			usuario.adicionarMulta(multa);
+		}
+
+		return multa;
 	}
 }

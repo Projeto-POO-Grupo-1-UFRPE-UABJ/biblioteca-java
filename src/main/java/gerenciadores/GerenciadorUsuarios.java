@@ -78,6 +78,10 @@ public class GerenciadorUsuarios {
             );
         }
 
+        if (usuario.temMulta()) {
+            throw new OperacaoInvalidaException("Não é possível remover um usuário que possui multa pendente.");
+        }
+
         UsuarioDAO.remover(id);
     }
 
@@ -133,25 +137,17 @@ public class GerenciadorUsuarios {
         ArrayList<Usuario> usuarios = new ArrayList<>();
 
         switch (filtro) {
-            case ALUNOS:
-                for (Usuario usuario : todos) {
-                    if ("Aluno".equalsIgnoreCase(usuario.getTipo())) {
-                        usuarios.add(usuario);
-                    }
-                }
-                return usuarios;
-
-            case PROFESSORES:
-                for (Usuario usuario : todos) {
-                    if ("Professor".equalsIgnoreCase(usuario.getTipo())) {
-                        usuarios.add(usuario);
-                    }
-                }
-                return usuarios;
-
             case COM_EMPRESTIMOS:
                 for (Usuario usuario : todos) {
                     if (usuario.getLimite() > 0) {
+                        usuarios.add(usuario);
+                    }
+                }
+                return usuarios;
+
+            case SEM_EMPRESTIMOS:
+                for (Usuario usuario : todos) {
+                    if (usuario.getLimite() == 0) {
                         usuarios.add(usuario);
                     }
                 }
@@ -164,8 +160,28 @@ public class GerenciadorUsuarios {
                     }
                 }
                 return usuarios;
+
+            case COM_MULTA:
+                for (Usuario usuario : todos) {
+                    if (usuario.temMulta()) {
+                        usuarios.add(usuario);
+                    }
+                }
+                return usuarios;
         }
 
         return usuarios;
+    }
+
+    public static void quitarMulta(int id)
+            throws RegistroNaoEncontradoException, OperacaoInvalidaException, PersistenciaException {
+        Usuario usuario = buscarUsuario(id);
+
+        if (!usuario.temMulta()) {
+            throw new OperacaoInvalidaException("Este usuário não possui multa pendente.");
+        }
+
+        usuario.quitarMulta();
+        UsuarioDAO.atualizar(usuario);
     }
 }

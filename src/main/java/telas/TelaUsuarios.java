@@ -8,13 +8,13 @@ import utilitarios.*;
 import javax.swing.*;
 import javax.swing.table.*;
 import java.awt.*;
-import java.awt.datatransfer.StringSelection;
 import java.awt.event.*;
 import java.util.ArrayList;
+import java.time.format.DateTimeFormatter;
 
 public class TelaUsuarios extends JFrame implements ActionListener {
 
-    private final String[] colunas = {"ID", "Nome", "Matrícula", "Tipo", "Empréstimos"};
+    private final String[] colunas = {"ID", "Nome", "Matrícula", "Tipo", "Empréstimos", "Multa Pendente"};
     DefaultTableModel modeloTabela = new DefaultTableModel(colunas, 0) {
         @Override public boolean isCellEditable(int row, int column) { return false; }
     };
@@ -29,11 +29,10 @@ public class TelaUsuarios extends JFrame implements ActionListener {
     private final JButton botaoBuscar = new JButton("Buscar");
     private final JButton botaoRelatorio = new JButton("Exportar CSV");
     private final JComboBox<FiltroUsuarios> comboFiltro = new JComboBox<>(FiltroUsuarios.values());
-    private final JMenuItem itemCopiarNome = new JMenuItem("Copiar Nome");
-    private final JMenuItem itemCopiarMatricula = new JMenuItem("Copiar Matrícula");
     private final JMenuItem itemEditar = new JMenuItem("Editar");
     private final JMenuItem itemRemover = new JMenuItem("Remover");
     private final JMenuItem itemListarEmprestimos = new JMenuItem("Listar Empréstimos");
+    private final JMenuItem itemQuitarMulta = new JMenuItem("Quitar Multa");
     private boolean buscaAtiva = false;
     private Integer buscaId = null;
     private String buscaNome = "";
@@ -91,17 +90,18 @@ public class TelaUsuarios extends JFrame implements ActionListener {
 
         DefaultTableCellRenderer centro = new DefaultTableCellRenderer();
         centro.setHorizontalAlignment(SwingConstants.CENTER);
-        int[] larguras = {45, 460, 230, 150, 110};
+        int[] larguras = {45, 380, 200, 130, 105, 135};
         for (int i = 0; i < larguras.length; i++) tabela.getColumnModel().getColumn(i).setPreferredWidth(larguras[i]);
         tabela.getColumnModel().getColumn(0).setMaxWidth(60);
-        tabela.getColumnModel().getColumn(3).setMaxWidth(180);
-        tabela.getColumnModel().getColumn(4).setMaxWidth(130);
-        for (int col : new int[]{0, 2, 3, 4}) tabela.getColumnModel().getColumn(col).setCellRenderer(centro);
+        tabela.getColumnModel().getColumn(3).setMaxWidth(160);
+        tabela.getColumnModel().getColumn(4).setMaxWidth(120);
+        tabela.getColumnModel().getColumn(5).setMaxWidth(150);
+        for (int col : new int[]{0, 2, 3, 4, 5}) tabela.getColumnModel().getColumn(col).setCellRenderer(centro);
 
         atualizarTabela(GerenciadorUsuarios.getUsuarios());
 
-        for (JMenuItem item : new JMenuItem[]{itemCopiarNome, itemCopiarMatricula, itemEditar, itemRemover, itemListarEmprestimos}) item.addActionListener(this);
-        UtilidadesTelas.configurarMenuTabela(tabela, itemCopiarNome, itemCopiarMatricula, itemEditar, itemRemover, itemListarEmprestimos);
+        for (JMenuItem item : new JMenuItem[]{ itemEditar, itemQuitarMulta, itemRemover, itemListarEmprestimos}) item.addActionListener(this);
+        UtilidadesTelas.configurarMenuTabela(tabela, itemEditar, itemQuitarMulta, itemRemover, itemListarEmprestimos);
     }
 
     @Override
@@ -111,12 +111,10 @@ public class TelaUsuarios extends JFrame implements ActionListener {
             int linha = tabela.getSelectedRow();
             if (linha == -1) return;
             int id = (int) modeloTabela.getValueAt(linha, 0);
-            if (src == itemCopiarNome || src == itemCopiarMatricula) {
-                String txt = modeloTabela.getValueAt(linha, src == itemCopiarNome ? 1 : 2).toString();
-                Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(txt), null);
-            } else if (src == itemEditar) editar(id, linha);
+            if (src == itemEditar) editar(id, linha);
             else if (src == itemRemover && UtilidadesTelas.confirmarAcao(this, "Tem certeza que deseja apagar o usuário de ID " + id + "?", "Confirmar Exclusão")) remover(id);
             else if (src == itemListarEmprestimos) listarEmprestimos(id);
+            else if (src == itemQuitarMulta) quitarMulta(id);
             return;
         }
         if (src == botaoCadastrar) cadastrar();
@@ -149,7 +147,13 @@ public class TelaUsuarios extends JFrame implements ActionListener {
 
     private void atualizarTabela(ArrayList<Usuario> lista) {
         modeloTabela.setRowCount(0);
-        for (Usuario u : lista) modeloTabela.addRow(new Object[]{u.getId(), u.getNome(), u.getMatricula(), u.getTipo(), u.getLimite() + "/" + u.getLimiteMaximo()});
+        for (Usuario u : lista) {
+            modeloTabela.addRow(new Object[]{
+                    u.getId(), u.getNome(), u.getMatricula(), u.getTipo(),
+                    u.getLimite() + "/" + u.getLimiteMaximo(),
+                    String.format("R$ %.2f", u.getMultaPendente())
+            });
+        }
     }
 
     private void aplicarFiltro() {
@@ -284,21 +288,83 @@ public class TelaUsuarios extends JFrame implements ActionListener {
     private void listarEmprestimos(int idUsuario) {
         try {
             ArrayList<Emprestimo> lista = new ArrayList<>();
-            for (Emprestimo emp : GerenciadorEmprestimos.getEmprestimos()) if (emp.getUsuario().getId() == idUsuario) lista.add(emp);
-            if (lista.isEmpty()) { UtilidadesTelas.mensagemInformacao(this, "Este usuário não possui empréstimos.", "Empréstimos - ID " + idUsuario); return; }
-
-            DefaultTableModel mod = new DefaultTableModel(new String[]{"ID", "Livro", "Empréstimo", "Previsão", "Devolução", "Situação", "Multa"}, 0) {
-                @Override public boolean isCellEditable(int r, int c) { return false; }
-            };
-            for (Emprestimo e : lista) {
-                String sit = e.estaAberto() ? (e.estaAtrasado() ? "Atrasado" : "Ativo") : (e.estaAtrasado() ? "Encerrado (Atraso)" : "Encerrado");
-                mod.addRow(new Object[]{e.getId(), e.getLivro().getTitulo(), e.getDataEmprestimo(), e.getDataPrevista(), e.estaAberto() ? "-" : e.getDataDevolucao(), sit, String.format("R$ %.2f", e.calcMulta())});
+            for (Emprestimo emp : GerenciadorEmprestimos.getEmprestimos()) {
+                if (emp.getUsuario().getId() == idUsuario) {
+                    lista.add(emp);
+                }
             }
-            JDialog popup = criarDialogo("Empréstimos do usuário de ID " + idUsuario, 760, 420, 620, 320);
-            JTable tab = new JTable(mod); tab.setRowHeight(26); tab.getTableHeader().setReorderingAllowed(false);
-            JButton bFechar = new JButton("Fechar"); bFechar.addActionListener(ev -> popup.dispose());
-            exibirDialogo(popup, new JScrollPane(tab), bFechar);
-        } catch (PersistenciaException | RegistroNaoEncontradoException ex) { UtilidadesTelas.mensagemErro(this, "Erro ao carregar empréstimos: " + ex.getMessage(), "Erro"); }
+
+            if (lista.isEmpty()) {
+                UtilidadesTelas.mensagemInformacao(this, "Este usuário não possui empréstimos.", "Empréstimos - ID " + idUsuario);
+                return;
+            }
+
+            String[] colunasEmp = {"ID", "Livro", "Empréstimo", "Previsão", "Devolução", "Multa", "Situação"};
+            DefaultTableModel mod = new DefaultTableModel(colunasEmp, 0) {
+                @Override
+                public boolean isCellEditable(int r, int c) {
+                    return false;
+                }
+            };
+
+            DateTimeFormatter formato = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+            for (Emprestimo e : lista) {
+                String sit = e.estaAberto()
+                        ? (e.estaAtrasado() ? "Atrasado" : "Ativo")
+                        : (e.estaAtrasado() ? "Encerrado (com Atraso)" : "Encerrado");
+
+                mod.addRow(new Object[]{
+                        e.getId(),
+                        e.getLivro().getTitulo(),
+                        e.getDataEmprestimo().format(formato),
+                        e.getDataPrevista().format(formato),
+                        e.estaAberto() ? "-" : e.getDataDevolucao().format(formato),
+                        String.format("R$ %.2f", e.calcMulta()),
+                        sit
+                });
+            }
+
+            JTable tab = new JTable(mod);
+            tab.setRowHeight(28);
+            tab.setIntercellSpacing(new Dimension(8, 1));
+            tab.setFillsViewportHeight(true);
+            tab.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+            tab.getTableHeader().setReorderingAllowed(false);
+
+            tab.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
+                @Override
+                public Component getTableCellRendererComponent(JTable t, Object valor, boolean selecionada, boolean foco, int linha, int coluna) {
+                    super.getTableCellRendererComponent(t, valor, selecionada, foco, linha, coluna);
+                    setHorizontalAlignment(coluna == 1 ? SwingConstants.LEFT : SwingConstants.CENTER);
+                    return this;
+                }
+            });
+
+            int[] largurasEmp = {45, 220, 95, 95, 95, 80, 150};
+            for (int i = 0; i < largurasEmp.length; i++) {
+                tab.getColumnModel().getColumn(i).setPreferredWidth(largurasEmp[i]);
+            }
+            tab.getColumnModel().getColumn(0).setMaxWidth(60);
+
+            JScrollPane scrollEmp = new JScrollPane(tab);
+            JPanel painelTabela = new JPanel(new BorderLayout());
+            painelTabela.setBorder(BorderFactory.createEmptyBorder(15, 15, 0, 15));
+            painelTabela.add(scrollEmp, BorderLayout.CENTER);
+
+            JDialog popup = criarDialogo("Empréstimos do Usuário de ID " + idUsuario, 830, 310, 720, 260);
+            JButton bFechar = new JButton("Fechar");
+            bFechar.addActionListener(new ActionListener() {
+                @Override
+                public void actionPerformed(ActionEvent ev) {
+                    popup.dispose();
+                }
+            });
+
+            exibirDialogo(popup, painelTabela, bFechar);
+        } catch (PersistenciaException | RegistroNaoEncontradoException ex) {
+            UtilidadesTelas.mensagemErro(this, "Erro ao carregar empréstimos: " + ex.getMessage(), "Erro");
+        }
     }
 
     private JDialog criarDialogo(String titulo, int w, int h, int minW, int minH) {
@@ -352,47 +418,88 @@ public class TelaUsuarios extends JFrame implements ActionListener {
         botoes.add(botaoExportar);
         botoes.add(botaoCancelar);
 
-        botaoCancelar.addActionListener(e -> popup.dispose());
+        botaoCancelar.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                popup.dispose();
+            }
+        });
 
-        botaoExportar.addActionListener(e -> {
-            try {
-                ArrayList<String[]> linhas = new ArrayList<>();
+        botaoExportar.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                try {
+                    ArrayList<String[]> linhas = new ArrayList<>();
 
-                if (comboSelecao.getSelectedIndex() == 0) {
-                    for (int i = 0; i < modeloTabela.getRowCount(); i++) {
-                        String[] emp = String.valueOf(modeloTabela.getValueAt(i, 4)).split("/");
-                        linhas.add(new String[]{
-                                String.valueOf(modeloTabela.getValueAt(i, 0)),
-                                String.valueOf(modeloTabela.getValueAt(i, 1)),
-                                String.valueOf(modeloTabela.getValueAt(i, 2)),
-                                String.valueOf(modeloTabela.getValueAt(i, 3)),
-                                emp[0],
-                                emp[1]
-                        });
+                    if (comboSelecao.getSelectedIndex() == 0) {
+                        for (int i = 0; i < modeloTabela.getRowCount(); i++) {
+                            String[] emp = String.valueOf(modeloTabela.getValueAt(i, 4)).split("/");
+                            linhas.add(new String[]{
+                                    String.valueOf(modeloTabela.getValueAt(i, 0)),
+                                    String.valueOf(modeloTabela.getValueAt(i, 1)),
+                                    String.valueOf(modeloTabela.getValueAt(i, 2)),
+                                    String.valueOf(modeloTabela.getValueAt(i, 3)),
+                                    emp[0],
+                                    emp[1],
+                                    String.valueOf(modeloTabela.getValueAt(i, 5))
+                            });
+                        }
+                    } else {
+                        for (Usuario u : GerenciadorUsuarios.getUsuarios()) {
+                            linhas.add(new String[]{
+                                    String.valueOf(u.getId()),
+                                    u.getNome(),
+                                    u.getMatricula(),
+                                    u.getTipo(),
+                                    String.valueOf(u.getLimite()),
+                                    String.valueOf(u.getLimiteMaximo()),
+                                    String.format("R$ %.2f", u.getMultaPendente())
+                            });
+                        }
                     }
-                } else {
-                    for (Usuario u : GerenciadorUsuarios.getUsuarios()) {
-                        linhas.add(new String[]{
-                                String.valueOf(u.getId()),
-                                u.getNome(),
-                                u.getMatricula(),
-                                u.getTipo(),
-                                String.valueOf(u.getLimite()),
-                                String.valueOf(u.getLimiteMaximo())
-                        });
-                    }
+
+                    String[] colunasCsv = {"ID", "Nome", "Matrícula", "Tipo", "Empréstimos Ativos", "Limite", "Multa Pendente"};
+                    Exportador.exportar(popup, colunasCsv, linhas, comboSeparador.getSelectedIndex() == 0 ? ";" : ",");
+
+                } catch (PersistenciaException ex) {
+                    UtilidadesTelas.mensagemErro(popup, "Erro ao Exportar: " + ex.getMessage(), "Erro");
                 }
-
-                String[] colunasCsv = {"ID", "Nome", "Matrícula", "Tipo", "Empréstimos Ativos", "Limite"};
-                Exportador.exportar(popup, colunasCsv, linhas, comboSeparador.getSelectedIndex() == 0 ? ";" : ",");
-
-            } catch (PersistenciaException ex) {
-                UtilidadesTelas.mensagemErro(popup, "Erro ao Exportar: " + ex.getMessage(), "Erro");
             }
         });
 
         popup.add(campos, BorderLayout.CENTER);
         popup.add(botoes, BorderLayout.SOUTH);
         popup.setVisible(true);
+    }
+
+    private void quitarMulta(int id) {
+        try {
+            Usuario usuario = GerenciadorUsuarios.buscarUsuario(id);
+
+            if (!usuario.temMulta()) {
+                UtilidadesTelas.mensagemAviso(this, "Este usuário não possui multa pendente.", "Operação Inválida");
+                return;
+            }
+
+            String mensagem = String.format(
+                    "Confirmar o pagamento da multa de R$ %.2f do usuário %s (ID %d)?",
+                    usuario.getMultaPendente(), usuario.getNome(), id
+            );
+
+            if (!UtilidadesTelas.confirmarAcao(this, mensagem, "Quitar Multa")) {
+                return;
+            }
+
+            GerenciadorUsuarios.quitarMulta(id);
+            aplicarFiltro();
+            UtilidadesTelas.mensagemInformacao(this, "Multa quitada com sucesso!", "Sucesso");
+        } catch (OperacaoInvalidaException ex) {
+            UtilidadesTelas.mensagemAviso(this, ex.getMessage(), "Operação não permitida");
+        } catch (RegistroNaoEncontradoException ex) {
+            UtilidadesTelas.mensagemErro(this, ex.getMessage(), "Usuário não encontrado");
+            aplicarFiltro();
+        } catch (PersistenciaException ex) {
+            UtilidadesTelas.mensagemErro(this, "Erro ao quitar multa: " + ex.getMessage(), "Erro");
+        }
     }
 }

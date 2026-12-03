@@ -9,7 +9,11 @@ public class Professor extends Usuario {
 	public Professor(int id, String nome, String matricula, int limite) {
     	super(id, nome, matricula, limite);
 	}
- 
+
+    public Professor(int id, String nome, String matricula, int limite, double multaPendente) {
+        super(id, nome, matricula, limite, multaPendente);
+    }
+
     @Override
     public int getPrazo() {
         return 15;      

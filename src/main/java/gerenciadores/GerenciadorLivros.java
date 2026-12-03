@@ -44,21 +44,11 @@ public class GerenciadorLivros {
         validarDados(titulo, autor, isbn);
         validarIsbnLivre(isbn, id);
 
-        if (totalExemplares < 0) {
-            throw new OperacaoInvalidaException("O estoque não pode ser negativo.");
-        }
-
-        int emprestados = livro.getTotalExemplares() - livro.getExemplaresDisponiveis();
-        if (totalExemplares < emprestados) {
-            throw new OperacaoInvalidaException("O novo estoque (" + totalExemplares + ") não pode ser menor que a quantidade de livros emprestados (" + emprestados + ").");
-        }
- 
         livro.setTitulo(titulo.trim());
         livro.setAutor(autor.trim());
         livro.setIsbn(isbn.trim());
-        livro.setTotalExemplares(totalExemplares);
-        livro.setExemplaresDisponiveis(totalExemplares - emprestados);
- 
+        livro.alterarEstoque(totalExemplares);
+
         LivroDAO.atualizar(livro);
     }
 

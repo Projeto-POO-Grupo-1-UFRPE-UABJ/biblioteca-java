@@ -11,13 +11,19 @@ public class LivroDAO {
     public static void cadastrar(Livro livro) throws PersistenciaException, OperacaoInvalidaException {
         String sql = "INSERT INTO livro (titulo, autor, isbn, total_exemplares, exemplares_disponiveis) VALUES (?, ?, ?, ?, ?)";
         try (Connection conexao = Conexao.conectar();
-             PreparedStatement declaracao = conexao.prepareStatement(sql)) {
+             PreparedStatement declaracao = conexao.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             declaracao.setString(1, livro.getTitulo());
             declaracao.setString(2, livro.getAutor());
             declaracao.setString(3, livro.getIsbn());
             declaracao.setInt(4, livro.getTotalExemplares());
             declaracao.setInt(5, livro.getExemplaresDisponiveis());
             declaracao.executeUpdate();
+
+            try (ResultSet chavesGeradas = declaracao.getGeneratedKeys()) {
+                if (chavesGeradas.next()) {
+                    livro.setId(chavesGeradas.getInt(1));
+                }
+            }
         } catch (SQLException e) {
             if (e.getMessage() != null && e.getMessage().contains("UNIQUE constraint failed")) {
                 throw new OperacaoInvalidaException("Já existe um livro cadastrado com o ISBN " + livro.getIsbn() + ".");
