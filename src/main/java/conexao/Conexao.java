@@ -43,17 +43,13 @@ public class Conexao {
                     ON UPDATE NO ACTION
             );""";
 
-    public static Connection conectar() {
-        try {
-            Connection conexao = DriverManager.getConnection(URL);
-            try (Statement stmt = conexao.createStatement()) {
-                stmt.execute("PRAGMA foreign_keys = ON;");
-            }
-            return conexao;
-        } catch (SQLException e) {
-            throw new RuntimeException("Erro ao conectar ao banco SQLite: " + e.getMessage(), e);
-        }
+   public static Connection conectar() throws SQLException {
+    Connection conexao = DriverManager.getConnection(URL);
+    try (Statement stmt = conexao.createStatement()) {
+        stmt.execute("PRAGMA foreign_keys = ON;");
     }
+    return conexao;
+}
 
     private static void criarTabela(String tabela) {
         try (Connection conexao = conectar();
