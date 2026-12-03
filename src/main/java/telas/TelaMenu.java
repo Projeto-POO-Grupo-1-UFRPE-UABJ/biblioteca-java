@@ -8,18 +8,6 @@ import java.awt.event.*;
 import java.sql.SQLException;
 
 public class TelaMenu extends JFrame implements ActionListener {
-    private final JPanel painelTopo = new JPanel(new BorderLayout());
-    private final JPanel painelTitulo = new JPanel(new GridLayout(2, 1));
-    private final JPanel painelMeio = new JPanel(new GridLayout(2, 1));
-    private final JPanel painelBotoes = new JPanel(new FlowLayout(FlowLayout.CENTER, 30, 10));
-
-    private final JLabel textoBemVindo = new JLabel("Seja bem-vindo à", SwingConstants.CENTER);
-    private final JLabel textoUabjoteca = new JLabel("<html><font color='#cb3400'>U</font><font color='#003e89'>A</font><font color='#15ae2d'>B</font><font color='#91089e'>J</font>OTECA</html>", SwingConstants.CENTER);
-
-    private final JLabel textoInicial = new JLabel("Menu Inicial", SwingConstants.CENTER);
-
-    private final JLabel imagemCoruja = new JLabel(UtilidadesTelas.carregarImagem("/imagens/logo_uabjoteca.png", 150, 150));
-    private final JLabel imagemUfrpe = new JLabel(UtilidadesTelas.carregarImagem("/imagens/logo_ufrpe.png", 150, 150));
 
     private final JButton botaoUsuarios = criarBotao("Usuários");
     private final JButton botaoEmprestimos = criarBotao("Empréstimos");
@@ -31,11 +19,16 @@ public class TelaMenu extends JFrame implements ActionListener {
         this.setIconImage(UtilidadesTelas.carregarImagem("/imagens/logo_uabjoteca.png", 64, 64).getImage());
         this.setDefaultCloseOperation(EXIT_ON_CLOSE);
 
+        JPanel painelTopo = new JPanel(new BorderLayout());
         this.add(painelTopo, BorderLayout.NORTH);
+        JPanel painelMeio = new JPanel(new GridLayout(2, 1));
         this.add(painelMeio, BorderLayout.CENTER);
 
+        JLabel textoBemVindo = new JLabel("Seja bem-vindo à", SwingConstants.CENTER);
         textoBemVindo.setFont(new Font("Arial", Font.BOLD, 38));
+        JLabel textoUabjoteca = new JLabel("<html><font color='#cb3400'>U</font><font color='#003e89'>A</font><font color='#15ae2d'>B</font><font color='#91089e'>J</font>OTECA</html>", SwingConstants.CENTER);
         textoUabjoteca.setFont(new Font("Arial", Font.BOLD, 80));
+        JLabel textoInicial = new JLabel("Menu Inicial", SwingConstants.CENTER);
         textoInicial.setFont(new Font("Arial", Font.BOLD, 30));
 
         textoBemVindo.setForeground(Color.BLACK);
@@ -43,14 +36,18 @@ public class TelaMenu extends JFrame implements ActionListener {
         textoInicial.setForeground(Color.BLACK);
 
 
+        JPanel painelTitulo = new JPanel(new GridLayout(2, 1));
         painelTitulo.add(textoBemVindo);
         painelTitulo.add(textoUabjoteca);
 
+        JLabel imagemCoruja = new JLabel(UtilidadesTelas.carregarImagem("/imagens/logo_uabjoteca.png", 150, 150));
         painelTopo.add(imagemCoruja, BorderLayout.WEST);
         painelTopo.add(painelTitulo, BorderLayout.CENTER);
+        JLabel imagemUfrpe = new JLabel(UtilidadesTelas.carregarImagem("/imagens/logo_ufrpe.png", 150, 150));
         painelTopo.add(imagemUfrpe, BorderLayout.EAST);
 
         painelMeio.add(textoInicial);
+        JPanel painelBotoes = new JPanel(new FlowLayout(FlowLayout.CENTER, 30, 10));
         painelMeio.add(painelBotoes);
 
         painelBotoes.add(botaoUsuarios);
@@ -94,7 +91,7 @@ public class TelaMenu extends JFrame implements ActionListener {
         return botao;
     }
 
-    public static void main(String[] args) throws SQLException {
+    public static void main(String[] args) {
         System.setProperty("sun.java2d.win.uiScaleX", "1.0");
         System.setProperty("sun.java2d.win.uiScaleY", "1.0");
 

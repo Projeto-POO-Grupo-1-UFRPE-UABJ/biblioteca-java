@@ -73,35 +73,6 @@ public class GerenciadorLivros {
         LivroDAO.remover(id);
     }
 
-    public static String listarLivros() throws SQLException {
-        ArrayList<Livro> livros = LivroDAO.listar();
- 
-        if (livros.isEmpty()) {
-            return "Ainda não há nenhum livro cadastrado.";
-        }
- 
-        StringBuilder sb = new StringBuilder();
-        sb.append("Lista de Livros:\n");
-        for (Livro livro : livros) {
-            sb.append(formatarLivro(livro));
-        }
- 
-        return sb.toString();
-    }
-
-    public static String formatarLivro(Livro livro) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("Id: ").append(livro.getId()).append("\n");
-        sb.append("Título: ").append(livro.getTitulo()).append("\n");
-        sb.append("Autor: ").append(livro.getAutor()).append("\n");
-        sb.append("ISBN: ").append(livro.getIsbn()).append("\n");
-        sb.append("Exemplares Disponíveis: ").append(livro.getExemplaresDisponiveis()).append("\n");
-        sb.append("Total de Exemplares: ").append(livro.getTotalExemplares()).append("\n");
-        sb.append("Situação: ").append(livro.getExemplaresDisponiveis() > 0 ? "Disponível" : "Indisponível").append("\n\n");
- 
-        return sb.toString();
-    }
-
     private static void validarDados(String titulo, String autor, String isbn) throws OperacaoInvalidaException {
         if (titulo == null || titulo.isBlank() || autor == null || autor.isBlank() || isbn == null || isbn.isBlank()) {
             throw new OperacaoInvalidaException("Título, autor e ISBN são obrigatórios.");

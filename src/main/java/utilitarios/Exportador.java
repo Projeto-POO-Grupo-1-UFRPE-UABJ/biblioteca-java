@@ -4,6 +4,7 @@ import javax.swing.*;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.*;
 import java.io.*;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 
 public class Exportador {
@@ -22,7 +23,7 @@ public class Exportador {
             arquivo = new File(arquivo.getAbsolutePath() + ".csv");
         }
 
-        try (PrintWriter writer = new PrintWriter(arquivo, "UTF-8")) {
+        try (PrintWriter writer = new PrintWriter(arquivo, StandardCharsets.UTF_8)) {
             writer.print('\uFEFF');
             writer.println("\"" + String.join("\"" + separador + "\"", colunas) + "\"");
 

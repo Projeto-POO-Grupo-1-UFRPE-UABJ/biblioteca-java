@@ -101,16 +101,6 @@ public class TelaUsuarios extends JFrame implements ActionListener {
         UtilidadesTelas.configurarMenuTabela(tabela, itemCopiarNome, itemCopiarMatricula, itemEditar, itemRemover, itemListarEmprestimos);
     }
 
-    private JPanel criarCaixa(String titulo, JComponent comp) {
-        JPanel bloco = new JPanel(new BorderLayout(0, 4));
-        bloco.setOpaque(false);
-        JLabel label = new JLabel(titulo);
-        label.setFont(new Font("SansSerif", Font.BOLD, 14));
-        bloco.add(label, BorderLayout.NORTH);
-        bloco.add(comp, BorderLayout.CENTER);
-        return bloco;
-    }
-
     @Override
     public void actionPerformed(ActionEvent e) {
         Object src = e.getSource();

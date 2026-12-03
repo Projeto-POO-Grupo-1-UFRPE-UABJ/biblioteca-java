@@ -6,12 +6,12 @@ import java.time.temporal.ChronoUnit;
 import excecoes.*;
 
 public class Emprestimo {
-	private int id; 
-	private LocalDate dataEmprestimo;
-	private LocalDate dataPrevista;
+	private int id;
+	private final LocalDate dataEmprestimo;
+	private final LocalDate dataPrevista;
 	private LocalDate dataDevolucao;
-	private Usuario usuario;
-	private Livro livro;
+	private final Usuario usuario;
+	private final Livro livro;
 	
 	public Emprestimo(int id, Usuario usuario, Livro livro) throws LivroIndisponivelException, LimiteEmprestimosException {
 		if(!usuario.temLimite()) {
@@ -84,10 +84,6 @@ public class Emprestimo {
 	
 	public double calcMulta() {
 		return calcAtraso() * usuario.getTaxa();
-	}
-	
-	public double devolver() throws EmprestimoEncerradoException {
-		return devolver(LocalDate.now());
 	}
 	
 	public double devolver(LocalDate dataDevolucao) throws EmprestimoEncerradoException, IllegalArgumentException {

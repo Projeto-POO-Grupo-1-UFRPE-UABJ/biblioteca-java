@@ -61,10 +61,6 @@ public class TelaEmprestimos extends JFrame implements ActionListener {
     private final DateTimeFormatter formatoData = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
 
-    public TelaEmprestimos() throws SQLException {
-        this(1150, 800, null, JFrame.NORMAL);
-    }
-
     public TelaEmprestimos(int largura, int altura, Point posicao, int estado) throws SQLException {
         UtilidadesTelas.configurarTela("Empréstimos", this, largura, altura, posicao, estado);
 
@@ -88,8 +84,7 @@ public class TelaEmprestimos extends JFrame implements ActionListener {
             @Override
             public Component getListCellRendererComponent(JList<?> lista, Object valor, int indice, boolean selecionado, boolean foco) {
                 super.getListCellRendererComponent(lista, valor, indice, selecionado, foco);
-                if (valor instanceof Usuario) {
-                    Usuario u = (Usuario) valor;
+                if (valor instanceof Usuario u) {
                     setText(u.getId() + " - " + u.getNome() + " (" + u.getTipo() + ") - Matrícula " + u.getMatricula()
                             + " - Empréstimos: " + u.getLimite() + "/" + u.getLimiteMaximo());
                 } else {
@@ -103,8 +98,7 @@ public class TelaEmprestimos extends JFrame implements ActionListener {
             @Override
             public Component getListCellRendererComponent(JList<?> lista, Object valor, int indice, boolean selecionado, boolean foco) {
                 super.getListCellRendererComponent(lista, valor, indice, selecionado, foco);
-                if (valor instanceof Livro) {
-                    Livro l = (Livro) valor;
+                if (valor instanceof Livro l) {
                     setText(l.getId() + " - " + l.getTitulo() + " (" + l.getAutor() + ") - Disponíveis: "
                             + l.getExemplaresDisponiveis() + "/" + l.getTotalExemplares());
                 } else {

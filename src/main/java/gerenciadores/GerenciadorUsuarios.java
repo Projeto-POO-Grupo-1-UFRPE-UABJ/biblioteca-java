@@ -16,21 +16,6 @@ public class GerenciadorUsuarios {
         return UsuarioDAO.buscarPorId(id);
     }
 
-    public static ArrayList<Usuario> buscarUsuarios(String termo) throws SQLException {
-        ArrayList<Usuario> usuariosEncontrados = new ArrayList<>();
-        String procurado = termo.trim().toLowerCase();
-
-        for (Usuario usuario : UsuarioDAO.listar()) {
-            if (usuario.getNome().toLowerCase().contains(procurado) ||
-                usuario.getMatricula().toLowerCase().contains(procurado)) {
-
-                usuariosEncontrados.add(usuario);
-            }
-        }
-
-        return usuariosEncontrados;
-    }
-
     public static ArrayList<Usuario> buscarUsuarios(Integer id, String nome, String matricula, String tipo) throws SQLException {
         String nomeBusca = nome == null ? "" : nome.trim().toLowerCase();
         String matriculaBusca = matricula == null ? "" : matricula.trim().toLowerCase();
@@ -51,11 +36,7 @@ public class GerenciadorUsuarios {
         return usuariosEncontrados;
     }
 
-    public static ArrayList<Usuario> buscarUsuarios(Integer id, String nome, String matricula, String tipo, FiltroUsuarios filtro) throws SQLException {
-        return filtrarUsuarios(buscarUsuarios(id, nome, matricula, tipo), filtro);
-    }
-
-    public static Usuario cadastrarUsuario(String nome, String matricula, String tipo)
+    public static void cadastrarUsuario(String nome, String matricula, String tipo)
             throws OperacaoInvalidaException, SQLException {
 
         validarDados(nome, matricula);
@@ -71,7 +52,6 @@ public class GerenciadorUsuarios {
         }
 
         UsuarioDAO.cadastrar(usuario);
-        return usuario;
     }
 
     public static void editarUsuario(int id, String nome, String matricula)
@@ -100,54 +80,6 @@ public class GerenciadorUsuarios {
         }
 
         UsuarioDAO.remover(id);
-    }
-
-    public static String listarUsuarios() throws SQLException {
-        ArrayList<Usuario> usuarios = UsuarioDAO.listar();
-
-        if (usuarios.isEmpty()) {
-            return "Ainda não há nenhum usuário cadastrado.";
-        }
-
-        StringBuilder sb = new StringBuilder();
-        sb.append("Lista de Usuários:\n\n");
-
-        for (Usuario usuario : usuarios) {
-            sb.append(formatarUsuario(usuario));
-        }
-
-        return sb.toString();
-    }
-
-    public static String listarUsuarios(String termo) throws SQLException {
-        ArrayList<Usuario> usuariosEncontrados = buscarUsuarios(termo);
-
-        if (usuariosEncontrados.isEmpty()) {
-            return "Nenhum usuário encontrado para \"" + termo + "\".\n\n" +
-                   "Dica: Tente pesquisar pelo nome ou matrícula do usuário.";
-        }
-
-        StringBuilder sb = new StringBuilder();
-        sb.append("Usuários encontrados para \"").append(termo).append("\":\n\n");
-
-        for (Usuario usuario : usuariosEncontrados) {
-            sb.append(formatarUsuario(usuario));
-        }
-
-        return sb.toString();
-    }
-
-    public static String formatarUsuario(Usuario usuario) {
-        StringBuilder sb = new StringBuilder();
-
-        sb.append("Id: ").append(usuario.getId()).append("\n");
-        sb.append("Nome: ").append(usuario.getNome()).append("\n");
-        sb.append("Matrícula: ").append(usuario.getMatricula()).append("\n");
-        sb.append("Tipo: ").append(usuario.getTipo()).append("\n");
-        sb.append("Empréstimos Ativos: ").append(usuario.getLimite()).append("\n");
-        sb.append("Limite Máximo: ").append(usuario.getLimiteMaximo()).append("\n\n");
-
-        return sb.toString();
     }
 
     private static void validarDados(String nome, String matricula)

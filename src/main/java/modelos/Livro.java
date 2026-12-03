@@ -3,7 +3,7 @@ package modelos;
 import excecoes.*;
 
 public class Livro {
-    private int id;
+    private final int id;
     private String titulo;
     private String autor;
     private String isbn;

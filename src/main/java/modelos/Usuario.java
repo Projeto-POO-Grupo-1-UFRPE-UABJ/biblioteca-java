@@ -2,7 +2,7 @@ package modelos;
 
 public abstract class Usuario {
 	
-	private int id;
+	private final int id;
 	private String nome;
 	private String matricula;
 	

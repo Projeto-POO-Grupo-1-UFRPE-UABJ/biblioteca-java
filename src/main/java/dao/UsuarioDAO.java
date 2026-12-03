@@ -66,19 +66,6 @@ public class UsuarioDAO {
         }
     }
 
-    public static void atualizarLimite(Usuario usuario) throws SQLException {
-        String sql = "UPDATE usuario SET limite = ? WHERE id = ?";
-
-        try (Connection conexao = Conexao.conectar();
-                PreparedStatement declaracao = conexao.prepareStatement(sql)) {
-
-            declaracao.setInt(1, usuario.getLimite());
-            declaracao.setInt(2, usuario.getId());
-
-            declaracao.executeUpdate();
-        }
-    }
-
     public static void remover(int id) throws SQLException {
         String sql = "DELETE FROM usuario WHERE id = ?";
 
