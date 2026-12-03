@@ -1,4 +1,3 @@
-
 package gerenciadores;
 
 import java.util.ArrayList;
@@ -30,6 +29,17 @@ public class GerenciadorUsuarios {
         }
 
         return usuariosEncontrados;
+    }
+
+    public static ArrayList<Usuario> buscarUsuarios(Integer id, String nome, String matricula, String tipo) throws SQLException {
+        if (id == null && nome == null && matricula == null && tipo == null) {
+            return getUsuarios();
+        }
+        return UsuarioDAO.buscar(id, nome, matricula, tipo);
+    }
+
+    public static ArrayList<Usuario> buscarUsuarios(Integer id, String nome, String matricula, String tipo, FiltroUsuarios filtro) throws SQLException {
+        return filtrarUsuarios(buscarUsuarios(id, nome, matricula, tipo), filtro);
     }
 
     public static Usuario cadastrarUsuario(String nome, String matricula, String tipo)
@@ -165,5 +175,53 @@ public class GerenciadorUsuarios {
                 );
             }
         }
+    }
+
+    public static ArrayList<Usuario> filtrarUsuarios(ArrayList<Usuario> todos, FiltroUsuarios filtro) throws SQLException {
+        if (todos == null) {
+            todos = getUsuarios();
+        }
+
+        if (filtro == null || filtro == FiltroUsuarios.TODOS) {
+            return todos;
+        }
+
+        ArrayList<Usuario> usuarios = new ArrayList<>();
+
+        switch (filtro) {
+            case ALUNOS:
+                for (Usuario usuario : todos) {
+                    if ("Aluno".equalsIgnoreCase(usuario.getTipo())) {
+                        usuarios.add(usuario);
+                    }
+                }
+                return usuarios;
+
+            case PROFESSORES:
+                for (Usuario usuario : todos) {
+                    if ("Professor".equalsIgnoreCase(usuario.getTipo())) {
+                        usuarios.add(usuario);
+                    }
+                }
+                return usuarios;
+
+            case COM_EMPRESTIMOS:
+                for (Usuario usuario : todos) {
+                    if (usuario.getLimite() > 0) {
+                        usuarios.add(usuario);
+                    }
+                }
+                return usuarios;
+
+            case NO_LIMITE:
+                for (Usuario usuario : todos) {
+                    if (!usuario.temLimite()) {
+                        usuarios.add(usuario);
+                    }
+                }
+                return usuarios;
+        }
+
+        return usuarios;
     }
 }
