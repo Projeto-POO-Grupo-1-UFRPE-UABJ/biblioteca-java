@@ -495,11 +495,11 @@ public class TelaEmprestimos extends JFrame implements ActionListener {
         }
 
         JDialog popup = new JDialog(this, "Exportar CSV", true);
-        UtilidadesTelas.ajustarTamanho(popup, 450, 260, 400, 230);
+        UtilidadesTelas.ajustarTamanho(popup, 480, 360, 430, 330);
         popup.setLocationRelativeTo(this);
         popup.setLayout(new BorderLayout(10, 10));
 
-        JPanel campos = new JPanel(new GridLayout(2, 1, 0, 5));
+        JPanel campos = new JPanel(new GridLayout(4, 1, 0, 8));
         campos.setBorder(BorderFactory.createEmptyBorder(15, 15, 5, 15));
 
         int qtdFiltro = modeloTabela.getRowCount();
@@ -514,8 +514,27 @@ public class TelaEmprestimos extends JFrame implements ActionListener {
                 "Vírgula ( , )"
         });
 
+        JCheckBox checkPeriodo = new JCheckBox("Filtrar por período (data do empréstimo)", true);
+        JTextField campoDataInicio = new JTextField(LocalDate.now().minusDays(30).format(formatoData));
+        JTextField campoDataFim = new JTextField(LocalDate.now().format(formatoData));
+
+        checkPeriodo.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                boolean ativo = checkPeriodo.isSelected();
+                campoDataInicio.setEnabled(ativo);
+                campoDataFim.setEnabled(ativo);
+            }
+        });
+
+        JPanel painelDatas = new JPanel(new GridLayout(1, 2, 10, 0));
+        painelDatas.add(UtilidadesTelas.criarCaixa("Data inicial (dd/mm/aaaa):", campoDataInicio));
+        painelDatas.add(UtilidadesTelas.criarCaixa("Data final (dd/mm/aaaa):", campoDataFim));
+
         campos.add(UtilidadesTelas.criarCaixa("O que deseja exportar?", comboSelecao));
         campos.add(UtilidadesTelas.criarCaixa("Separador de colunas:", comboSeparador));
+        campos.add(checkPeriodo);
+        campos.add(painelDatas);
 
         JButton botaoExportar = new JButton("Exportar");
         JButton botaoCancelar = new JButton("Cancelar");
@@ -524,48 +543,78 @@ public class TelaEmprestimos extends JFrame implements ActionListener {
         botoes.add(botaoExportar);
         botoes.add(botaoCancelar);
 
-        botaoCancelar.addActionListener(e -> popup.dispose());
+        botaoCancelar.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                popup.dispose();
+            }
+        });
 
-        botaoExportar.addActionListener(e -> {
-            try {
-                ArrayList<Emprestimo> todos = GerenciadorEmprestimos.getEmprestimos();
-                FiltroEmprestimos filtro = (FiltroEmprestimos) comboFiltro.getSelectedItem();
-                ArrayList<String[]> linhas = new ArrayList<>();
+        botaoExportar.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                try {
+                    ArrayList<Emprestimo> listaBase;
 
-                for (Emprestimo emprestimo : todos) {
-                    if (comboSelecao.getSelectedIndex() == 0 && !passaNoFiltro(emprestimo, filtro)) {
-                        continue;
-                    }
-
-                    String devolucao = emprestimo.estaAberto() ? "-" : emprestimo.getDataDevolucao().format(formatoData);
-                    String status;
-                    if (!emprestimo.estaAberto()) {
-                        status = "ENCERRADO";
-                    } else if (emprestimo.estaAtrasado()) {
-                        status = "ATRASADO";
+                    if (checkPeriodo.isSelected()) {
+                        LocalDate dataInicio = LocalDate.parse(campoDataInicio.getText().trim(), formatoData);
+                        LocalDate dataFim = LocalDate.parse(campoDataFim.getText().trim(), formatoData);
+                        listaBase = GerenciadorEmprestimos.buscarPorPeriodo(dataInicio, dataFim);
                     } else {
-                        status = "ATIVO";
+                        listaBase = GerenciadorEmprestimos.getEmprestimos();
                     }
 
-                    linhas.add(new String[]{
-                            String.valueOf(emprestimo.getId()),
-                            emprestimo.getUsuario().getNome() + " (" + emprestimo.getUsuario().getTipo() + ")",
-                            emprestimo.getLivro().getTitulo(),
-                            emprestimo.getDataEmprestimo().format(formatoData),
-                            emprestimo.getDataPrevista().format(formatoData),
-                            devolucao,
-                            String.valueOf(emprestimo.calcAtraso()),
-                            String.format("R$ %.2f", emprestimo.calcMulta()),
-                            status
-                    });
+                    FiltroEmprestimos filtro = (FiltroEmprestimos) comboFiltro.getSelectedItem();
+                    ArrayList<String[]> linhas = new ArrayList<>();
+
+                    for (Emprestimo emprestimo : listaBase) {
+                        if (comboSelecao.getSelectedIndex() == 0 && !passaNoFiltro(emprestimo, filtro)) {
+                            continue;
+                        }
+
+                        String devolucao = emprestimo.estaAberto() ? "-" : emprestimo.getDataDevolucao().format(formatoData);
+                        String status;
+                        if (!emprestimo.estaAberto()) {
+                            status = "ENCERRADO";
+                        } else if (emprestimo.estaAtrasado()) {
+                            status = "ATRASADO";
+                        } else {
+                            status = "ATIVO";
+                        }
+
+                        linhas.add(new String[]{
+                                String.valueOf(emprestimo.getId()),
+                                emprestimo.getUsuario().getNome() + " (" + emprestimo.getUsuario().getTipo() + ")",
+                                emprestimo.getLivro().getTitulo(),
+                                emprestimo.getDataEmprestimo().format(formatoData),
+                                emprestimo.getDataPrevista().format(formatoData),
+                                devolucao,
+                                String.valueOf(emprestimo.calcAtraso()),
+                                String.format("R$ %.2f", emprestimo.calcMulta()),
+                                status
+                        });
+                    }
+
+                    if (linhas.isEmpty()) {
+                        UtilidadesTelas.mensagemInformacao(
+                                popup,
+                                "Nenhum empréstimo encontrado para o período/filtro informado.",
+                                "Exportar CSV"
+                        );
+                        return;
+                    }
+
+                    Exportador.exportar(popup, colunas, linhas, comboSeparador.getSelectedIndex() == 0 ? ";" : ",");
+
+                } catch (DateTimeParseException ex) {
+                    UtilidadesTelas.mensagemAviso(popup, "Data inválida. Use o formato dd/mm/aaaa.", "Data inválida");
+                } catch (IllegalArgumentException ex) {
+                    UtilidadesTelas.mensagemAviso(popup, ex.getMessage(), "Período inválido");
+                } catch (SQLException ex) {
+                    UtilidadesTelas.mensagemErro(popup, "Erro ao Exportar: " + ex.getMessage(), "Erro");
+                } catch (RegistroNaoEncontradoException ex) {
+                    UtilidadesTelas.mensagemErro(popup, ex.getMessage(), "Registro Não Encontrado");
                 }
-
-                Exportador.exportar(popup, colunas, linhas, comboSeparador.getSelectedIndex() == 0 ? ";" : ",");
-
-            } catch (SQLException ex) {
-                UtilidadesTelas.mensagemErro(popup, "Erro ao Exportar: " + ex.getMessage(), "Erro");
-            } catch (RegistroNaoEncontradoException ex) {
-                UtilidadesTelas.mensagemErro(popup, ex.getMessage(), "Registro Não Encontrado");
             }
         });
 

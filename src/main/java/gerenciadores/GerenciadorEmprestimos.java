@@ -49,4 +49,23 @@ public class GerenciadorEmprestimos {
 
         EmprestimoDAO.remover(emprestimo.getId());
     }
+
+    public static ArrayList<Emprestimo> buscarPorPeriodo(LocalDate dataInicio, LocalDate dataFim)
+            throws SQLException, RegistroNaoEncontradoException {
+        if (dataInicio != null && dataFim != null && dataInicio.isAfter(dataFim)) {
+            throw new IllegalArgumentException("A data inicial não pode ser maior que a data final.");
+        }
+
+        ArrayList<Emprestimo> resultado = new ArrayList<>();
+        for (Emprestimo emprestimo : getEmprestimos()) {
+            LocalDate data = emprestimo.getDataEmprestimo();
+            boolean aposInicio = (dataInicio == null) || !data.isBefore(dataInicio);
+            boolean antesFim = (dataFim == null) || !data.isAfter(dataFim);
+
+            if (aposInicio && antesFim) {
+                resultado.add(emprestimo);
+            }
+        }
+        return resultado;
+    }
 }

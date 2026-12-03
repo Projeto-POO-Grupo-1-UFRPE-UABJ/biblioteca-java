@@ -31,13 +31,13 @@ public class Exportador {
                 writer.println("\"" + String.join("\"" + separador + "\"", linha) + "\"");
             }
 
-            tela.dispose();
-
             UtilidadesTelas.mensagemInformacao(
                     tela,
                     "O CSV foi exportado com sucesso!",
                     "Sucesso"
             );
+
+            tela.dispose();
 
         } catch (IOException e) {
             UtilidadesTelas.mensagemErro(
