@@ -1,7 +1,7 @@
 package telas;
 
-import dao.*;
-import excecoes.RegistroNaoEncontradoException;
+import excecoes.*;
+import gerenciadores.*;
 import modelos.*;
 import utilitarios.*;
 
@@ -26,9 +26,7 @@ public class TelaUsuarios extends JFrame implements ActionListener {
     private final JButton botaoCadastrar = new JButton("Cadastrar");
     private final JButton botaoLimpar = new JButton("Limpar");
     private final JButton botaoBuscar = new JButton("Buscar");
-    private final JComboBox<String> comboFiltro = new JComboBox<>(new String[]{
-            "Todos os usuários", "Alunos", "Professores", "Com empréstimos ativos", "No limite de empréstimos"
-    });
+    private final JComboBox<FiltroUsuarios> comboFiltro = new JComboBox<>(FiltroUsuarios.values());
     private final JMenuItem itemCopiarNome = new JMenuItem("Copiar Nome");
     private final JMenuItem itemCopiarMatricula = new JMenuItem("Copiar Matrícula");
     private final JMenuItem itemEditar = new JMenuItem("Editar");
@@ -77,7 +75,7 @@ public class TelaUsuarios extends JFrame implements ActionListener {
         tabela.getColumnModel().getColumn(4).setMaxWidth(130);
         for (int col : new int[]{0, 2, 3, 4}) tabela.getColumnModel().getColumn(col).setCellRenderer(centro);
 
-        atualizarTabela(UsuarioDAO.listar());
+        atualizarTabela(GerenciadorUsuarios.getUsuarios());
 
         for (JMenuItem item : new JMenuItem[]{itemCopiarNome, itemCopiarMatricula, itemEditar, itemRemover, itemListarEmprestimos}) item.addActionListener(this);
         UtilidadesTelas.configurarMenuTabela(tabela, itemCopiarNome, itemCopiarMatricula, itemEditar, itemRemover, itemListarEmprestimos);
@@ -125,39 +123,29 @@ public class TelaUsuarios extends JFrame implements ActionListener {
 
     private void aplicarFiltro() {
         try {
-            String filtro = (String) comboFiltro.getSelectedItem();
-            ArrayList<Usuario> resultado = new ArrayList<>();
-            for (Usuario u : UsuarioDAO.listar()) {
-                boolean ok = "Todos os usuários".equals(filtro)
-                        || ("Alunos".equals(filtro) && "Aluno".equalsIgnoreCase(u.getTipo()))
-                        || ("Professores".equals(filtro) && "Professor".equalsIgnoreCase(u.getTipo()))
-                        || ("Com empréstimos ativos".equals(filtro) && u.getLimite() > 0)
-                        || ("No limite de empréstimos".equals(filtro) && !u.temLimite());
-                if (ok) resultado.add(u);
-            }
-            atualizarTabela(resultado);
+            atualizarTabela(GerenciadorUsuarios.filtrarUsuarios(null, (FiltroUsuarios) comboFiltro.getSelectedItem()));
         } catch (SQLException ex) { UtilidadesTelas.mensagemErro(this, "Erro ao listar usuários: " + ex.getMessage(), "Erro de Conexão"); }
     }
 
     private void cadastrar() {
         String nome = campoNome.getText().trim(), mat = campoMatricula.getText().trim(), tipo = (String) comboTipo.getSelectedItem();
-        if (nome.isEmpty() || mat.isEmpty()) { UtilidadesTelas.mensagemAviso(this, "Preencha os campos Nome e Matrícula.", "Campos obrigatórios"); return; }
-        if (!"Aluno".equals(tipo) && !"Professor".equals(tipo)) { UtilidadesTelas.mensagemAviso(this, "Selecione o tipo (Aluno ou Professor).", "Tipo inválido"); return; }
         try {
-            UsuarioDAO.cadastrar("Professor".equals(tipo) ? new Professor(0, nome, mat) : new Aluno(0, nome, mat));
+            GerenciadorUsuarios.cadastrarUsuario(nome, mat, tipo);
             campoNome.setText(""); campoMatricula.setText(""); comboTipo.setSelectedIndex(0);
             buscaAtiva = false; aplicarFiltro();
             UtilidadesTelas.mensagemInformacao(this, "Usuário cadastrado com sucesso!", "Sucesso");
+        } catch (OperacaoInvalidaException ex) {
+            UtilidadesTelas.mensagemAviso(this, ex.getMessage(), "Operação não permitida");
         } catch (SQLException ex) { tratarErroSql(ex, mat, "Erro ao cadastrar usuário: "); }
     }
 
     private void remover(int id) {
         try {
-            if (UsuarioDAO.buscarPorId(id).getLimite() > 0) {
-                UtilidadesTelas.mensagemAviso(this, "Não é possível remover um usuário que possui empréstimos ativos.", "Operação não permitida"); return;
-            }
-            UsuarioDAO.remover(id); aplicarFiltro();
+            GerenciadorUsuarios.removerUsuario(id);
+            aplicarFiltro();
             UtilidadesTelas.mensagemInformacao(this, "O usuário foi removido com sucesso!", "Sucesso");
+        } catch (OperacaoInvalidaException ex) {
+            UtilidadesTelas.mensagemAviso(this, ex.getMessage(), "Operação não permitida");
         } catch (RegistroNaoEncontradoException ex) {
             UtilidadesTelas.mensagemAviso(this, ex.getMessage(), "Usuário não encontrado"); aplicarFiltro();
         } catch (SQLException ex) {
@@ -178,12 +166,12 @@ public class TelaUsuarios extends JFrame implements ActionListener {
         bCancelar.addActionListener(ev -> popup.dispose());
         bSalvar.addActionListener(ev -> {
             String n = cNome.getText().trim(), m = cMat.getText().trim();
-            if (n.isEmpty() || m.isEmpty()) { UtilidadesTelas.mensagemAviso(this, "Preencha Nome e Matrícula.", "Campos obrigatórios"); return; }
             try {
-                Usuario u = UsuarioDAO.buscarPorId(id);
-                u.setNome(n); u.setMatricula(m); UsuarioDAO.atualizar(u);
+                GerenciadorUsuarios.editarUsuario(id, n, m);
                 aplicarFiltro(); popup.dispose();
                 UtilidadesTelas.mensagemInformacao(this, "Usuário atualizado com sucesso!", "Sucesso");
+            } catch (OperacaoInvalidaException ex) {
+                UtilidadesTelas.mensagemAviso(this, ex.getMessage(), "Operação não permitida");
             } catch (SQLException ex) { tratarErroSql(ex, m, "Erro ao atualizar: "); }
             catch (RegistroNaoEncontradoException ex) { UtilidadesTelas.mensagemErro(this, ex.getMessage(), "Erro"); popup.dispose(); aplicarFiltro(); }
         });
@@ -203,11 +191,7 @@ public class TelaUsuarios extends JFrame implements ActionListener {
                 try { idF = Integer.parseInt(idTxt); } catch (NumberFormatException ex) { UtilidadesTelas.mensagemAviso(this, "O ID deve ser um número inteiro.", "ID inválido"); return; }
             }
             try {
-                ArrayList<Usuario> achados = new ArrayList<>();
-                for (Usuario u : UsuarioDAO.listar()) {
-                    if ((idF == null || u.getId() == idF) && u.getNome().toLowerCase().contains(nomeB) && u.getMatricula().toLowerCase().contains(matB)
-                            && ("Todos".equals(tipoB) || u.getTipo().equalsIgnoreCase(tipoB))) achados.add(u);
-                }
+                ArrayList<Usuario> achados = GerenciadorUsuarios.buscarUsuarios(idF, nomeB, matB, tipoB);
                 if (achados.isEmpty()) { UtilidadesTelas.mensagemInformacao(this, "Nenhum usuário encontrado.", "Busca"); return; }
                 buscaAtiva = !(idF == null && nomeB.isEmpty() && matB.isEmpty() && "Todos".equals(tipoB));
                 atualizarTabela(achados);
@@ -221,7 +205,7 @@ public class TelaUsuarios extends JFrame implements ActionListener {
     private void listarEmprestimos(int idUsuario) {
         try {
             ArrayList<Emprestimo> lista = new ArrayList<>();
-            for (Emprestimo emp : EmprestimoDAO.listar()) if (emp.getUsuario().getId() == idUsuario) lista.add(emp);
+            for (Emprestimo emp : GerenciadorEmprestimos.getEmprestimos()) if (emp.getUsuario().getId() == idUsuario) lista.add(emp);
             if (lista.isEmpty()) { UtilidadesTelas.mensagemInformacao(this, "Este usuário não possui empréstimos.", "Empréstimos - ID " + idUsuario); return; }
 
             DefaultTableModel mod = new DefaultTableModel(new String[]{"ID", "Livro", "Empréstimo", "Previsão", "Devolução", "Situação", "Multa"}, 0) {
