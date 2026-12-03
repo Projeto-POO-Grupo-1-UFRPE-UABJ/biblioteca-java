@@ -6,7 +6,6 @@ import gerenciadores.GerenciadorLivros;
 import modelos.Emprestimo;
 import modelos.Livro;
 
-import java.sql.SQLException;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 
@@ -72,7 +71,7 @@ public class TelaLivros extends JFrame implements ActionListener {
     private String buscaAutor = null;
     private String buscaISBN = null;
 
-    public TelaLivros(int largura, int altura, Point posicao, int estado) throws SQLException {
+    public TelaLivros(int largura, int altura, Point posicao, int estado) throws PersistenciaException {
         UtilidadesTelas.configurarTela("Livros", this, largura, altura, posicao, estado);
 
         this.add(textoBusca, BorderLayout.SOUTH);
@@ -108,7 +107,7 @@ public class TelaLivros extends JFrame implements ActionListener {
                 try {
                     atualizarTabela();
 
-                } catch (SQLException ex) {
+                } catch (PersistenciaException ex) {
                     UtilidadesTelas.mensagemErro(
                             TelaLivros.this,
                             "Erro ao conectar com o banco de dados: " + ex.getMessage(),
@@ -135,6 +134,7 @@ public class TelaLivros extends JFrame implements ActionListener {
 
         tabela.setFillsViewportHeight(true);
         tabela.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        tabela.getTableHeader().setReorderingAllowed(false);
         tabela.setRowSorter(ordenador);
 
         centralizado.setHorizontalAlignment(SwingConstants.CENTER);
@@ -185,7 +185,7 @@ public class TelaLivros extends JFrame implements ActionListener {
                 if(UtilidadesTelas.confirmarAcao(this, "Tem certeza que deseja apagar o livro de ID " + idLivro + "?\nEsta ação é irreversível.", "Confirmar Exclusão")) {
                     try {
                         remover(idLivro);
-                    } catch (SQLException ex) {
+                    } catch (PersistenciaException ex) {
                         if (ex.getMessage() != null && ex.getMessage().contains("FOREIGN KEY constraint failed")) {
                             UtilidadesTelas.mensagemAviso(
                                     this,
@@ -256,7 +256,7 @@ public class TelaLivros extends JFrame implements ActionListener {
                 salvarRelatorio();
             }
 
-        } catch (SQLException ex) {
+        } catch (PersistenciaException ex) {
             UtilidadesTelas.mensagemErro(
                     this,
                     "Erro ao conectar com o banco de dados: " + ex.getMessage(),
@@ -265,7 +265,7 @@ public class TelaLivros extends JFrame implements ActionListener {
         }
     }
 
-    private void atualizarTabela() throws SQLException {
+    private void atualizarTabela() throws PersistenciaException {
         ArrayList<Livro> lista = GerenciadorLivros.buscarLivros(buscaId, buscaTitulo, buscaAutor, buscaISBN, (FiltroLivros) comboFiltro.getSelectedItem());
 
         modeloTabela.setRowCount(0);
@@ -281,13 +281,13 @@ public class TelaLivros extends JFrame implements ActionListener {
         }
     }
 
-    private void cadastrar(String titulo, String autor, String isbn, int totalExemplares) throws SQLException, OperacaoInvalidaException {
+    private void cadastrar(String titulo, String autor, String isbn, int totalExemplares) throws PersistenciaException, OperacaoInvalidaException {
         GerenciadorLivros.cadastrarLivro(titulo, autor, isbn, totalExemplares);
         UtilidadesTelas.mensagemInformacao(this, "O livro foi cadastrado com sucesso!", "SUCESSO");
         atualizarTabela();
     }
 
-    private void remover(int id) throws SQLException, RegistroNaoEncontradoException, OperacaoInvalidaException {
+    private void remover(int id) throws PersistenciaException, RegistroNaoEncontradoException, OperacaoInvalidaException {
         GerenciadorLivros.removerLivro(id);
         UtilidadesTelas.mensagemInformacao(this, "O livro foi removido com sucesso!", "SUCESSO");
         atualizarTabela();
@@ -352,7 +352,7 @@ public class TelaLivros extends JFrame implements ActionListener {
                         UtilidadesTelas.mensagemInformacao(popup, "Livro atualizado com sucesso!", "Sucesso");
                         popup.dispose();
 
-                    } catch (SQLException ex) {
+                    } catch (PersistenciaException ex) {
                         UtilidadesTelas.mensagemErro(popup, "Erro ao atualizar: " + ex.getMessage(), "Erro");
 
                     } catch (RegistroNaoEncontradoException ex) {
@@ -471,7 +471,7 @@ public class TelaLivros extends JFrame implements ActionListener {
                             "Erro"
                     );
 
-                } catch (SQLException ex) {
+                } catch (PersistenciaException ex) {
                     UtilidadesTelas.mensagemErro(
                             popup,
                             "Erro ao buscar: " + ex.getMessage(),
@@ -486,7 +486,7 @@ public class TelaLivros extends JFrame implements ActionListener {
         popup.setVisible(true);
     }
 
-    private void salvarRelatorio() throws SQLException {
+    private void salvarRelatorio() throws PersistenciaException {
         JDialog popup = new JDialog(this, "Exportar CSV", true);
         UtilidadesTelas.ajustarTamanho(popup, 450, 260, 400, 230);
         popup.setLocationRelativeTo(this);
@@ -555,7 +555,7 @@ public class TelaLivros extends JFrame implements ActionListener {
 
                     Exportador.exportar(popup, colunas, linhas, comboSeparador.getSelectedIndex() == 0 ? ";" : ",");
 
-                } catch (SQLException ex) {
+                } catch (PersistenciaException ex) {
                     UtilidadesTelas.mensagemErro(
                             popup,
                             "Erro ao Exportar: " + ex.getMessage(),
@@ -651,7 +651,7 @@ public class TelaLivros extends JFrame implements ActionListener {
             campos.add(botoes, BorderLayout.SOUTH);
             popup.setVisible(true);
 
-        } catch (SQLException | RegistroNaoEncontradoException e) {
+        } catch (PersistenciaException | RegistroNaoEncontradoException e) {
             UtilidadesTelas.mensagemErro(
                     this,
                     "Erro ao Listar Empréstimos: " + e.getMessage(),
