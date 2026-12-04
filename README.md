@@ -34,17 +34,18 @@ Sua estrutura foi planejada de forma modular e orientada a camadas (`modelos`, `
 
 ## ✨ Funcionalidades
 
-| | Funcionalidade | Descrição |
-| :---: | :--- | :--- |
-| <sub> </sub> | <sub> </sub> | <sub> </sub> |
-| 🖥️ | **Interface Gráfica (Swing)** | Navegação pelo `TelaMenu` para as telas de `TelaLivros`, `TelaUsuarios` e `TelaEmprestimos`, com tabelas, menu de contexto (botão direito) e avisos em caixas de diálogo. |
-| 💾 | **Persistência em SQLite** | Criação automática das tabelas (`usuario`, `livro` e `emprestimo`) em `Conexao` e operações no banco via `LivroDAO`, `UsuarioDAO` e `EmprestimoDAO`. |
-| 📚 | **Livros (CRUD, Busca e Filtros)** | Cadastro, listagem ordenável, edição, remoção, busca combinada (ID, título, autor ou ISBN) e filtros de disponibilidade (`FiltroLivros`). |
-| 👥 | **Usuários (CRUD, Busca e Filtros)** | Cadastro de **Alunos** e **Professores**, edição, remoção, busca, histórico de empréstimos e filtros (`FiltroUsuarios`). |
-| 🔄 | **Empréstimos e Devoluções** | Registro com cálculo automático da data prevista, devolução na data atual ou em outra data (`dd/MM/yyyy`), cálculo de multa e exclusão de registros encerrados. |
-| ⏰ | **Acompanhamento de Atrasos** | Filtros de empréstimos (`FiltroEmprestimos`) com destaque em vermelho na tabela para os empréstimos atrasados. |
-| 📄 | **Relatórios em CSV** | Exportação via `Exportador` para livros, usuários e empréstimos (com opção de período e escolha de separador `;` ou `,`). |
-| <sub> </sub> | <sub> </sub> | <sub> </sub> |
+| | Funcionalidade | Descrição                                                                                                                                                                              |
+| :---: | :--- |:---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| <sub> </sub> | <sub> </sub> | <sub> </sub>                                                                                                                                                                           |
+| 🖥️ | **Interface Gráfica (Swing)** | Navegação pelo `TelaMenu` para `TelaLivros`, `TelaUsuarios` e `TelaEmprestimos`, com tabelas, menu de contexto (botão direito) e seletor em popup (`SeletorUsuario` e `SeletorLivro`). |
+| 💾 | **Persistência em SQLite** | Criação automática das tabelas (`usuario`, `livro` e `emprestimo`) em `Conexao`, operações via `LivroDAO`, `UsuarioDAO` e `EmprestimoDAO` e transações em empréstimos e devoluções.    |
+| 📚 | **Livros (CRUD, Busca e Filtros)** | Cadastro, listagem, edição, remoção, busca por ID, título, autor ou ISBN e filtros (`FiltroLivros`).                                                                                   |
+| 👥 | **Usuários (CRUD, Busca e Filtros)** | Cadastro de **Alunos** e **Professores**, edição, remoção, busca, quitação de multas, histórico de empréstimos e filtros (`FiltroUsuarios`).                                           |
+| 🔄 | **Empréstimos e Devoluções** | Registro com cálculo automático da data prevista, devolução na data atual ou em outra data (`dd/MM/yyyy`), cálculo de multa e exclusão de registros encerrados.                        |
+| ⏰ | **Acompanhamento de Atrasos** | Filtros (`FiltroEmprestimos`) com destaque em vermelho na tabela para os empréstimos atrasados.                                                                                        |
+| 📄 | **Relatórios em CSV** | Exportação via `Exportador` para livros, usuários e empréstimos (com filtro por período e escolha de separador `;` ou `,`).                                                            |
+| 🛡️ | **Validação de Entradas** | Verificação centralizada em `Validador` para nomes (sem números), ISBN-10/ISBN-13, matrículas, IDs positivos, estoque e datas válidas.                                                 |
+| <sub> </sub> | <sub> </sub> | <sub> </sub>                                                                                                                                                                           |
 
 ---
 
@@ -60,10 +61,11 @@ Sua estrutura foi planejada de forma modular e orientada a camadas (`modelos`, `
 **Validações e exceções do sistema:**
 - `LivroIndisponivelException`: impede empréstimo quando não há exemplares disponíveis.
 - `LimiteEmprestimosException`: bloqueia novos empréstimos ao atingir o limite do usuário.
+- `MultaPendenteException`: impede novos empréstimos caso o usuário possua multa pendente ou empréstimo ativo em atraso.
 - `EmprestimoEncerradoException`: impede devolver novamente um empréstimo já encerrado.
-- `OperacaoInvalidaException`: valida campos obrigatórios, impede ISBN ou matrícula duplicados, impede reduzir o estoque abaixo da quantidade emprestada e bloqueia a remoção de livros ou usuários com empréstimos em aberto.
-- `RegistroNaoEncontradoException`: indica que o ID informado não existe no banco.
-- **Integridade de datas e banco**: `IllegalArgumentException` para data de devolução anterior ao empréstimo e restrições no SQLite (`UNIQUE` em `isbn`/`matricula` e `FOREIGN KEY ... ON DELETE RESTRICT`).
+- `OperacaoInvalidaException`: valida as entradas (`Validador`), impede ISBN ou matrícula duplicados, impede reduzir o estoque abaixo dos emprestados e bloqueia remoção de livros ou usuários com empréstimos ou multa pendente.
+- `RegistroNaoEncontradoException`: indica que o ID consultado não existe no banco.
+- `PersistenciaException`: encapsula erros de SQL e conexão dentro dos DAOs, mantendo as telas e gerenciadores isolados do banco.
 
 ---
 
@@ -72,12 +74,12 @@ Sua estrutura foi planejada de forma modular e orientada a camadas (`modelos`, `
 | Conceito | Onde aparece | Aplicação no Projeto |
 | :--- | :--- | :--- |
 | <sub> </sub> | <sub> </sub> | <sub> </sub> |
-| **Classe Abstrata** | `Usuario` | Reúne os atributos comuns (`id`, `nome`, `matricula`, `limite`) e define os métodos abstratos de prazo, taxa, limite máximo e tipo. |
+| **Classe Abstrata** | `Usuario` | Reúne os atributos comuns (`id`, `nome`, `matricula`, `limite`, `multaPendente`) e define os métodos abstratos de prazo, taxa, limite máximo e tipo. |
 | **Herança** | `Aluno` e `Professor` | Estendem `Usuario` e implementam as regras específicas de cada perfil sem duplicar código. |
 | **Polimorfismo** | `Emprestimo` e telas | Chamam `getPrazo()`, `getTaxa()`, `getLimiteMaximo()` e `getTipo()` via `Usuario` sem `if` para tratar o tipo nas regras de negócio. |
-| **Encapsulamento** | `Livro`, `Usuario` e `Emprestimo` | Atributos privados controlados por métodos como `emprestarExemplar()`, `devolverExemplar()`, `somarLimite()`, `subtrairLimite()` e `devolver()`. |
-| **Sobrecarga** | `modelos`, `gerenciadores` e `UtilidadesTelas` | Construtores para novo registro vs. leitura do banco, `encerrarEmprestimo()`, `buscarLivros()` e `ajustarTamanho()`. |
-| **Relacionamentos** | `Emprestimo`, `gerenciadores` e `dao` | Agregação entre `Emprestimo`, `Usuario` e `Livro`, além da separação entre interface (`telas`), regras (`gerenciadores`), domínio (`modelos`) e banco (`dao`). |
+| **Encapsulamento** | `Livro`, `Usuario` e `Emprestimo` | Atributos privados alterados por métodos controlados (`emprestarExemplar()`, `devolverExemplar()`, `alterarEstoque()`, `somarLimite()`, `adicionarMulta()`, `quitarMulta()` e `devolver()`). |
+| **Sobrecarga** | `modelos`, `gerenciadores`, `dao` e `UtilidadesTelas` | Construtores para novo registro vs. leitura do banco, `encerrarEmprestimo()`, `buscarLivros()`, `atualizar()` (nos DAOs) e `ajustarTamanho()`. |
+| **Relacionamentos** | `Emprestimo`, `gerenciadores` e `dao` | Agregação entre `Emprestimo`, `Usuario` e `Livro`, além da separação em camadas (`telas`, `gerenciadores`, `modelos`, `dao`, `utilitarios`). |
 | <sub> </sub> | <sub> </sub> | <sub> </sub> |
 
 ---
