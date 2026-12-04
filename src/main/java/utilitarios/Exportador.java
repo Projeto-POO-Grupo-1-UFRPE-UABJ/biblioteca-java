@@ -10,6 +10,15 @@ import java.util.ArrayList;
 public class Exportador {
 
     public static void exportar(Window tela, String[] colunas, ArrayList<String[]> linhas, String separador) {
+        if (linhas == null || linhas.isEmpty()) {
+            UtilidadesTelas.mensagemInformacao(
+                    tela,
+                    "Não há registros para exportar.",
+                    "Exportar CSV"
+            );
+            return;
+        }
+
         JFileChooser seletor = new JFileChooser();
         seletor.setFileFilter(new FileNameExtensionFilter("Arquivos CSV (*.csv)", "csv"));
         if (seletor.showSaveDialog(tela) != JFileChooser.APPROVE_OPTION) {
