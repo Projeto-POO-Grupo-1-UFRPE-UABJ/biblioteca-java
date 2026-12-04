@@ -15,6 +15,10 @@ import java.util.ArrayList;
 public class SeletorUsuario extends JDialog implements ActionListener {
 
     private Usuario usuarioSelecionado = null;
+    private Integer buscaId = null;
+    private String buscaNome = null;
+    private String buscaMatricula = null;
+    private String buscaTipo = "Todos";
 
     private final String[] colunas = {"ID", "Nome", "Matrícula", "Tipo", "Empréstimos", "Multa Pendente"};
     private final DefaultTableModel modeloTabela = new DefaultTableModel(colunas, 0) {
@@ -133,6 +137,10 @@ public class SeletorUsuario extends JDialog implements ActionListener {
 
     private void limpar() {
         try {
+            buscaId = null;
+            buscaNome = null;
+            buscaMatricula = null;
+            buscaTipo = "Todos";
             preencherTabela(GerenciadorUsuarios.getUsuarios());
             textoFiltro.setText(" ");
             tabela.clearSelection();
@@ -163,10 +171,12 @@ public class SeletorUsuario extends JDialog implements ActionListener {
         popupBusca.setLocationRelativeTo(this);
         popupBusca.setLayout(new BorderLayout(10, 10));
 
-        JTextField cId = new JTextField();
-        JTextField cNome = new JTextField();
-        JTextField cMat = new JTextField();
+        JTextField cId = new JTextField(buscaId != null ? String.valueOf(buscaId) : "");
+        JTextField cNome = new JTextField(buscaNome);
+        JTextField cMat = new JTextField(buscaMatricula);
         JComboBox<String> cTipo = new JComboBox<>(new String[]{"Todos", "Aluno", "Professor"});
+        cTipo.setSelectedItem(buscaTipo);
+        cTipo.setBackground(Color.white);
 
         JPanel campos = new JPanel(new GridLayout(4, 1, 0, 8));
         campos.setBorder(BorderFactory.createEmptyBorder(15, 15, 5, 15));
@@ -207,6 +217,10 @@ public class SeletorUsuario extends JDialog implements ActionListener {
                         UtilidadesTelas.mensagemInformacao(popupBusca, "Nenhum usuário encontrado.", "Busca");
                         return;
                     }
+                    buscaId = idF;
+                    buscaNome = nomeB;
+                    buscaMatricula = matB;
+                    buscaTipo = tipoB;
                     preencherTabela(achados);
                     tabela.setRowSelectionInterval(0, 0);
                     textoFiltro.setText("Mostrando " + achados.size() + " resultado(s) da busca (clique em Limpar para ver todos).");

@@ -15,6 +15,10 @@ import java.util.ArrayList;
 public class SeletorLivro extends JDialog implements ActionListener {
 
     private Livro livroSelecionado = null;
+    private Integer buscaId = null;
+    private String buscaTitulo = null;
+    private String buscaAutor = null;
+    private String buscaISBN = null;
 
     private final String[] colunas = {"ID", "Título", "Autor", "ISBN", "Estoque", "Disponíveis"};
     private final DefaultTableModel modeloTabela = new DefaultTableModel(colunas, 0) {
@@ -148,6 +152,10 @@ public class SeletorLivro extends JDialog implements ActionListener {
 
     private void limpar() {
         try {
+            buscaId = null;
+            buscaTitulo = null;
+            buscaAutor = null;
+            buscaISBN = null;
             preencherTabela(GerenciadorLivros.getLivros());
             textoFiltro.setText(" ");
             tabela.clearSelection();
@@ -179,10 +187,10 @@ public class SeletorLivro extends JDialog implements ActionListener {
         popupBusca.setLocationRelativeTo(this);
         popupBusca.setLayout(new BorderLayout(10, 10));
 
-        JTextField cId = new JTextField();
-        JTextField cTitulo = new JTextField();
-        JTextField cAutor = new JTextField();
-        JTextField cIsbn = new JTextField();
+        JTextField cId = new JTextField(buscaId != null ? String.valueOf(buscaId) : "");
+        JTextField cTitulo = new JTextField(buscaTitulo);
+        JTextField cAutor = new JTextField(buscaAutor);
+        JTextField cIsbn = new JTextField(buscaISBN);
 
         JPanel campos = new JPanel(new GridLayout(4, 1, 0, 8));
         campos.setBorder(BorderFactory.createEmptyBorder(15, 15, 5, 15));
@@ -224,6 +232,10 @@ public class SeletorLivro extends JDialog implements ActionListener {
                         UtilidadesTelas.mensagemInformacao(popupBusca, "Nenhum livro encontrado.", "Busca");
                         return;
                     }
+                    buscaId = idF;
+                    buscaTitulo = tit;
+                    buscaAutor = aut;
+                    buscaISBN = cIsbn.getText().trim();
                     preencherTabela(achados);
                     tabela.setRowSelectionInterval(0, 0);
                     textoFiltro.setText("Mostrando " + achados.size() + " resultado(s) da busca (clique em Limpar para ver todos).");

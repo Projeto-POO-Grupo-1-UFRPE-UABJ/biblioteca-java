@@ -241,8 +241,13 @@ public class TelaUsuarios extends JFrame implements ActionListener {
 
     private void buscar() {
         JDialog popup = criarDialogo("Buscar Usuários", 460, 370, 400, 330);
-        JTextField cId = new JTextField(), cNome = new JTextField(), cMat = new JTextField();
+        JTextField cId = new JTextField(buscaId != null ? String.valueOf(buscaId) : "");
+        JTextField cNome = new JTextField(buscaNome);
+        JTextField cMat = new JTextField(buscaMatricula);
         JComboBox<String> cTipo = new JComboBox<>(new String[]{"Todos", "Aluno", "Professor"});
+        cTipo.setSelectedItem(buscaTipo);
+        cTipo.setBackground(Color.white);
+
         JButton bBuscar = new JButton("Buscar"), bCancelar = new JButton("Cancelar");
         bCancelar.addActionListener(new ActionListener() {
             @Override
