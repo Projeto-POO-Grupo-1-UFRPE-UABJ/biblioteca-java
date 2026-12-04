@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import modelos.Livro;
 import excecoes.*;
 import dao.*;
+import utilitarios.Validador;
 
 public class GerenciadorLivros {
     public static ArrayList<Livro> getLivros() throws PersistenciaException {
@@ -25,29 +26,34 @@ public class GerenciadorLivros {
         return filtrarLivros(buscarLivros(id, titulo, autor, isbn), filtro);
     }
 
-   public static void cadastrarLivro(String titulo, String autor, String isbn, int totalExemplares) throws OperacaoInvalidaException, PersistenciaException {
-        validarDados(titulo, autor, isbn);
- 
-        if (totalExemplares < 0) {
-            throw new OperacaoInvalidaException("A quantidade de estoque não pode ser negativa.");
-        }
- 
-        validarIsbnLivre(isbn, -1);
- 
-        Livro livro = new Livro(0, titulo.trim(), autor.trim(), isbn.trim(), totalExemplares);
+    public static void cadastrarLivro(String titulo, String autor, String isbn, int totalExemplares)
+            throws OperacaoInvalidaException, PersistenciaException {
+        String tituloValido = Validador.validarTituloLivro(titulo);
+        String autorValido = Validador.validarNomePessoa(autor, "Autor");
+        String isbnValido = Validador.validarIsbn(isbn);
+        int estoqueValido = Validador.validarEstoque(totalExemplares);
+
+        validarIsbnLivre(isbnValido, -1);
+
+        Livro livro = new Livro(0, tituloValido, autorValido, isbnValido, estoqueValido);
         LivroDAO.cadastrar(livro);
-   }
+    }
 
-    public static void editarLivro(int id, String titulo, String autor, String isbn, int totalExemplares) throws RegistroNaoEncontradoException, OperacaoInvalidaException, PersistenciaException {
+    public static void editarLivro(int id, String titulo, String autor, String isbn, int totalExemplares)
+            throws RegistroNaoEncontradoException, OperacaoInvalidaException, PersistenciaException {
         Livro livro = buscarLivro(id);
- 
-        validarDados(titulo, autor, isbn);
-        validarIsbnLivre(isbn, id);
 
-        livro.setTitulo(titulo.trim());
-        livro.setAutor(autor.trim());
-        livro.setIsbn(isbn.trim());
-        livro.alterarEstoque(totalExemplares);
+        String tituloValido = Validador.validarTituloLivro(titulo);
+        String autorValido = Validador.validarNomePessoa(autor, "Autor");
+        String isbnValido = Validador.validarIsbn(isbn);
+        int estoqueValido = Validador.validarEstoque(totalExemplares);
+
+        validarIsbnLivre(isbnValido, id);
+
+        livro.setTitulo(tituloValido);
+        livro.setAutor(autorValido);
+        livro.setIsbn(isbnValido);
+        livro.alterarEstoque(estoqueValido);
 
         LivroDAO.atualizar(livro);
     }
@@ -60,12 +66,6 @@ public class GerenciadorLivros {
         }
  
         LivroDAO.remover(id);
-    }
-
-    private static void validarDados(String titulo, String autor, String isbn) throws OperacaoInvalidaException {
-        if (titulo == null || titulo.isBlank() || autor == null || autor.isBlank() || isbn == null || isbn.isBlank()) {
-            throw new OperacaoInvalidaException("Título, autor e ISBN são obrigatórios.");
-        }
     }
 
     private static void validarIsbnLivre(String isbn, int idIgnorado) throws OperacaoInvalidaException, PersistenciaException {

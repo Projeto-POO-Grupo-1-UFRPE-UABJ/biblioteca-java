@@ -6,6 +6,8 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.datatransfer.*;
 import java.awt.event.*;
+import excecoes.OperacaoInvalidaException;
+import java.text.ParseException;
 
 import static javax.swing.WindowConstants.EXIT_ON_CLOSE;
 
@@ -211,5 +213,18 @@ public class UtilidadesTelas {
                 titulo,
                 JOptionPane.INFORMATION_MESSAGE
         );
+    }
+
+    public static int lerInteiroSpinner(JSpinner spinner, String nomeCampo) throws OperacaoInvalidaException {
+        try {
+            spinner.commitEdit();
+        } catch (ParseException e) {
+            throw new OperacaoInvalidaException("O campo " + nomeCampo + " deve conter um número inteiro válido (maior ou igual a zero).");
+        }
+        Object valor = spinner.getValue();
+        if (!(valor instanceof Number)) {
+            throw new OperacaoInvalidaException("O campo " + nomeCampo + " deve conter um número inteiro válido.");
+        }
+        return Validador.validarEstoque(((Number) valor).intValue());
     }
 }

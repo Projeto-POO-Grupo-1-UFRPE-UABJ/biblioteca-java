@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import modelos.*;
 import excecoes.*;
 import dao.*;
+import utilitarios.Validador;
 
 public class GerenciadorUsuarios {
 
@@ -37,17 +38,17 @@ public class GerenciadorUsuarios {
 
     public static void cadastrarUsuario(String nome, String matricula, String tipo)
             throws OperacaoInvalidaException, PersistenciaException {
+        String nomeValido = Validador.validarNomePessoa(nome, "Nome");
+        String matriculaValida = Validador.validarMatricula(matricula);
+        String tipoValido = Validador.validarTipoUsuario(tipo);
 
-        validarDados(nome, matricula);
-        validarTipo(tipo);
-        validarMatriculaLivre(matricula, -1);
+        validarMatriculaLivre(matriculaValida, -1);
 
         Usuario usuario;
-
-        if ("Professor".equalsIgnoreCase(tipo.trim())) {
-            usuario = new Professor(0, nome.trim(), matricula.trim());
+        if ("Professor".equalsIgnoreCase(tipoValido)) {
+            usuario = new Professor(0, nomeValido, matriculaValida);
         } else {
-            usuario = new Aluno(0, nome.trim(), matricula.trim());
+            usuario = new Aluno(0, nomeValido, matriculaValida);
         }
 
         UsuarioDAO.cadastrar(usuario);
@@ -55,14 +56,15 @@ public class GerenciadorUsuarios {
 
     public static void editarUsuario(int id, String nome, String matricula)
             throws RegistroNaoEncontradoException, OperacaoInvalidaException, PersistenciaException {
-
         Usuario usuario = buscarUsuario(id);
 
-        validarDados(nome, matricula);
-        validarMatriculaLivre(matricula, id);
+        String nomeValido = Validador.validarNomePessoa(nome, "Nome");
+        String matriculaValida = Validador.validarMatricula(matricula);
 
-        usuario.setNome(nome.trim());
-        usuario.setMatricula(matricula.trim());
+        validarMatriculaLivre(matriculaValida, id);
+
+        usuario.setNome(nomeValido);
+        usuario.setMatricula(matriculaValida);
 
         UsuarioDAO.atualizar(usuario);
     }
@@ -83,31 +85,6 @@ public class GerenciadorUsuarios {
         }
 
         UsuarioDAO.remover(id);
-    }
-
-    private static void validarDados(String nome, String matricula)
-            throws OperacaoInvalidaException {
-
-        if (nome == null || nome.isBlank() ||
-            matricula == null || matricula.isBlank()) {
-
-            throw new OperacaoInvalidaException(
-                "Nome e matrícula são obrigatórios."
-            );
-        }
-    }
-
-    private static void validarTipo(String tipo)
-            throws OperacaoInvalidaException {
-
-        if (tipo == null ||
-            (!tipo.trim().equalsIgnoreCase("Aluno") &&
-             !tipo.trim().equalsIgnoreCase("Professor"))) {
-
-            throw new OperacaoInvalidaException(
-                "O tipo de usuário deve ser Aluno ou Professor."
-            );
-        }
     }
 
     private static void validarMatriculaLivre(String matricula, int idIgnorado)

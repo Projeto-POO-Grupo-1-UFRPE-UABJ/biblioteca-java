@@ -211,18 +211,13 @@ public class TelaLivros extends JFrame implements ActionListener {
         }
 
         try {
-            if (e.getSource() == botaoCadastrar){
+            if (e.getSource() == botaoCadastrar) {
                 try {
-                    cadastrar(campoTitulo.getText(), campoAutor.getText(), campoISBN.getText() , (int) campoExemplares.getValue());
-
+                    int estoque = UtilidadesTelas.lerInteiroSpinner(campoExemplares, "Estoque");
+                    cadastrar(campoTitulo.getText(), campoAutor.getText(), campoISBN.getText(), estoque);
                 } catch (OperacaoInvalidaException ex) {
-                    UtilidadesTelas.mensagemAviso(
-                            this,
-                            ex.getMessage(),
-                            "Operação não permitida"
-                            );
+                    UtilidadesTelas.mensagemAviso(this, ex.getMessage(), "Operação não permitida");
                 }
-
             } else if (e.getSource() == botaoLimpar) {
                 campoTitulo.setText("");
                 campoAutor.setText("");
@@ -338,7 +333,7 @@ public class TelaLivros extends JFrame implements ActionListener {
                 @Override
                 public void actionPerformed(ActionEvent e) {
                     try {
-                        int novoEstoque = (Integer) campoEstoque.getValue();
+                        int novoEstoque = UtilidadesTelas.lerInteiroSpinner(campoEstoque, "Estoque");
                         GerenciadorLivros.editarLivro(idLivro, campoTitulo.getText(), campoAutor.getText(), campoISBN.getText(), novoEstoque);
                         atualizarTabela();
                         UtilidadesTelas.mensagemInformacao(popup, "Livro atualizado com sucesso!", "Sucesso");
@@ -399,31 +394,20 @@ public class TelaLivros extends JFrame implements ActionListener {
             @Override
             public void actionPerformed(ActionEvent e) {
                 try {
-                    String textoId = campoId.getText().trim();
+                    Integer id = Validador.validarIdOpcional(campoId.getText(), "ID");
                     String textoTitulo = campoTitulo.getText().trim();
-                    String textoAutor = campoAutor.getText().trim();
-                    String textoISBN = campoISBN.getText().replace("-", "").replace(" ", "");
+                    String titulo = textoTitulo.isEmpty() ? null : textoTitulo;
+                    String autor = Validador.validarNomePessoaOpcional(campoAutor.getText(), "Autor");
+                    String isbn = Validador.validarIsbnBusca(campoISBN.getText());
 
-                    if (textoId.isEmpty() && textoTitulo.isEmpty() && textoAutor.isEmpty() && textoISBN.isEmpty()) {
+                    if (id == null && titulo == null && autor == null && isbn == null) {
                         UtilidadesTelas.mensagemAviso(
                                 popup,
-                                "Preencha pelo menos um campo para buscar",
+                                "Preencha pelo menos um campo para buscar.",
                                 "Operação Inválida"
                         );
                         return;
                     }
-
-                    Integer id = null;
-                    if (!textoId.isEmpty()) {
-                        id = Integer.parseInt(textoId);
-                        if (id < 1) {
-                            throw new NumberFormatException();
-                        }
-                    }
-
-                    String titulo = textoTitulo.isEmpty() ? null : textoTitulo;
-                    String autor = textoAutor.isEmpty() ? null : textoAutor;
-                    String isbn = textoISBN.isEmpty() ? null : textoISBN;
 
                     ArrayList<Livro> resultados = GerenciadorLivros.buscarLivros(id, titulo, autor, isbn, (FiltroLivros) comboFiltro.getSelectedItem());
 
@@ -431,44 +415,27 @@ public class TelaLivros extends JFrame implements ActionListener {
                         UtilidadesTelas.mensagemInformacao(popup, "Nenhum livro encontrado.", "Busca");
                     } else {
                         ArrayList<String> filtrosUsados = new ArrayList<>();
-                        if (id != null) {
-                            filtrosUsados.add("ID: \"" + id + "\"");
-                        }
-                        if (titulo != null) {
-                            filtrosUsados.add("Título: \"" + titulo + "\"");
-                        }
-                        if (autor != null) {
-                            filtrosUsados.add("Autor: \"" + autor + "\"");
-                        }
-                        if (isbn != null) {
-                            filtrosUsados.add("ISBN: \"" + isbn + "\"");
-                        }
+                        if (id != null) filtrosUsados.add("ID: \"" + id + "\"");
+                        if (titulo != null) filtrosUsados.add("Título: \"" + titulo + "\"");
+                        if (autor != null) filtrosUsados.add("Autor: \"" + autor + "\"");
+                        if (isbn != null) filtrosUsados.add("ISBN: \"" + isbn + "\"");
 
                         textoBusca.setText("Filtrando livros por " + String.join(", ", filtrosUsados));
                         tabela.clearSelection();
 
                         buscaId = id;
-                        buscaTitulo = textoTitulo;
-                        buscaAutor = textoAutor;
+                        buscaTitulo = titulo;
+                        buscaAutor = autor;
                         buscaISBN = campoISBN.getText().trim();
                         atualizarTabela();
 
                         popup.dispose();
                     }
 
-                } catch (NumberFormatException ex) {
-                    UtilidadesTelas.mensagemAviso(
-                            popup,
-                            "O ID deve ser um número inteiro válido maior que zero.",
-                            "Erro"
-                    );
-
+                } catch (OperacaoInvalidaException ex) {
+                    UtilidadesTelas.mensagemAviso(popup, ex.getMessage(), "Entrada Inválida");
                 } catch (PersistenciaException ex) {
-                    UtilidadesTelas.mensagemErro(
-                            popup,
-                            "Erro ao buscar: " + ex.getMessage(),
-                            "Erro"
-                    );
+                    UtilidadesTelas.mensagemErro(popup, "Erro ao buscar: " + ex.getMessage(), "Erro");
                 }
             }
         });

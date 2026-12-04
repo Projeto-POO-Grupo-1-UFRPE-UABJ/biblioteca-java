@@ -253,32 +253,34 @@ public class TelaUsuarios extends JFrame implements ActionListener {
         bBuscar.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent ev) {
-                String idTxt = cId.getText().trim(), nomeB = cNome.getText().trim().toLowerCase(), matB = cMat.getText().trim().toLowerCase(), tipoB = (String) cTipo.getSelectedItem();
-                Integer idF = null;
-                if (!idTxt.isEmpty()) {
-                    try {
-                        idF = Integer.parseInt(idTxt);
-                    } catch (NumberFormatException ex) {
-                        UtilidadesTelas.mensagemAviso(TelaUsuarios.this, "O ID deve ser um número inteiro.", "ID inválido");
+                try {
+                    Integer idF = Validador.validarIdOpcional(cId.getText(), "ID");
+                    String nomeB = Validador.validarNomePessoaOpcional(cNome.getText(), "Nome");
+                    String matB = Validador.validarMatriculaBusca(cMat.getText());
+                    String tipoB = (String) cTipo.getSelectedItem();
+
+                    if (idF == null && nomeB == null && matB == null && "Todos".equals(tipoB)) {
+                        UtilidadesTelas.mensagemAviso(popup, "Preencha pelo menos um campo ou selecione um tipo para buscar.", "Operação Inválida");
                         return;
                     }
-                }
-                try {
+
                     ArrayList<Usuario> achados = GerenciadorUsuarios.buscarUsuarios(idF, nomeB, matB, tipoB);
                     if (achados.isEmpty()) {
-                        UtilidadesTelas.mensagemInformacao(TelaUsuarios.this, "Nenhum usuário encontrado.", "Busca");
+                        UtilidadesTelas.mensagemInformacao(popup, "Nenhum usuário encontrado.", "Busca");
                         return;
                     }
                     buscaId = idF;
-                    buscaNome = nomeB;
-                    buscaMatricula = matB;
+                    buscaNome = nomeB == null ? "" : nomeB;
+                    buscaMatricula = matB == null ? "" : matB;
                     buscaTipo = tipoB;
-                    buscaAtiva = !(idF == null && nomeB.isEmpty() && matB.isEmpty() && "Todos".equals(tipoB));
+                    buscaAtiva = true;
                     atualizarTabela(achados);
                     tabela.setRowSelectionInterval(0, 0);
                     popup.dispose();
+                } catch (OperacaoInvalidaException ex) {
+                    UtilidadesTelas.mensagemAviso(popup, ex.getMessage(), "Entrada Inválida");
                 } catch (PersistenciaException ex) {
-                    UtilidadesTelas.mensagemErro(TelaUsuarios.this, "Erro ao buscar usuários: " + ex.getMessage(), "Erro de Conexão");
+                    UtilidadesTelas.mensagemErro(popup, "Erro ao buscar usuários: " + ex.getMessage(), "Erro de Conexão");
                 }
             }
         });

@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import modelos.*;
 import excecoes.*;
 import dao.*;
+import utilitarios.Validador;
 
 public class GerenciadorEmprestimos {
 
@@ -63,11 +64,9 @@ public class GerenciadorEmprestimos {
         EmprestimoDAO.remover(emprestimo.getId());
     }
 
-        public static ArrayList<Emprestimo> buscarPorPeriodo(LocalDate dataInicio, LocalDate dataFim)
-            throws PersistenciaException, RegistroNaoEncontradoException {
-        if (dataInicio != null && dataFim != null && dataInicio.isAfter(dataFim)) {
-            throw new IllegalArgumentException("A data inicial não pode ser maior que a data final.");
-        }
+    public static ArrayList<Emprestimo> buscarPorPeriodo(LocalDate dataInicio, LocalDate dataFim)
+            throws PersistenciaException, RegistroNaoEncontradoException, OperacaoInvalidaException {
+        Validador.validarPeriodo(dataInicio, dataFim);
 
         ArrayList<Emprestimo> resultado = new ArrayList<>();
         for (Emprestimo emprestimo : getEmprestimos()) {

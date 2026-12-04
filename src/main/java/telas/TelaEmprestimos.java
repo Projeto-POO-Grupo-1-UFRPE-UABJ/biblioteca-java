@@ -10,8 +10,6 @@ import modelos.Usuario;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 
 import excecoes.*;
@@ -43,8 +41,13 @@ public class TelaEmprestimos extends JFrame implements ActionListener {
     private final JTable tabela = new JTable(modeloTabela);
     JScrollPane scroll = new JScrollPane(tabela);
 
-    private final JComboBox<Usuario> comboUsuario = new JComboBox<>();
-    private final JComboBox<Livro> comboLivro = new JComboBox<>();
+    private Usuario usuarioSelecionado = null;
+    private Livro livroSelecionado = null;
+
+    private final JTextField campoUsuario = new JTextField("Selecione um usuário...");
+    private final JTextField campoLivro = new JTextField("Selecione um livro...");
+    private final JButton botaoSelecionarUsuario = new JButton("Selecionar Usuário");
+    private final JButton botaoSelecionarLivro = new JButton("Selecionar Livro");
     private final JComboBox<FiltroEmprestimos> comboFiltro = new JComboBox<>(FiltroEmprestimos.values());
 
     private final JButton botaoEmprestar = new JButton("Emprestar");
@@ -74,40 +77,27 @@ public class TelaEmprestimos extends JFrame implements ActionListener {
 
 
         linhaCaixas.setBorder(BorderFactory.createEmptyBorder(0, 15, 0, 15));
-        linhaCaixas.add(UtilidadesTelas.criarCaixa("Usuário", comboUsuario));
-        linhaCaixas.add(UtilidadesTelas.criarCaixa("Livro", comboLivro));
+        campoUsuario.setEditable(false);
+        campoUsuario.setBackground(Color.WHITE);
+        campoLivro.setEditable(false);
+        campoLivro.setBackground(Color.WHITE);
 
-        comboUsuario.setBackground(Color.WHITE);
-        comboLivro.setBackground(Color.WHITE);
+        botaoSelecionarUsuario.addActionListener(this);
+        botaoSelecionarLivro.addActionListener(this);
 
-        comboUsuario.setRenderer(new DefaultListCellRenderer() {
-            @Override
-            public Component getListCellRendererComponent(JList<?> lista, Object valor, int indice, boolean selecionado, boolean foco) {
-                super.getListCellRendererComponent(lista, valor, indice, selecionado, foco);
-                if (valor instanceof Usuario u) {
-                    String multaTxt = u.temMulta() ? String.format(" - MULTA: R$ %.2f", u.getMultaPendente()) : "";
-                    setText(u.getId() + " - " + u.getNome() + " (" + u.getTipo() + ") - Matrícula " + u.getMatricula()
-                            + " - Empréstimos: " + u.getLimite() + "/" + u.getLimiteMaximo() + multaTxt);
-                } else {
-                    setText("Selecione um usuário...");
-                }
-                return this;
-            }
-        });
+        JPanel painelUsuario = new JPanel(new BorderLayout(8, 0));
+        painelUsuario.setOpaque(false);
+        painelUsuario.add(campoUsuario, BorderLayout.CENTER);
+        painelUsuario.add(botaoSelecionarUsuario, BorderLayout.EAST);
 
-        comboLivro.setRenderer(new DefaultListCellRenderer() {
-            @Override
-            public Component getListCellRendererComponent(JList<?> lista, Object valor, int indice, boolean selecionado, boolean foco) {
-                super.getListCellRendererComponent(lista, valor, indice, selecionado, foco);
-                if (valor instanceof Livro l) {
-                    setText(l.getId() + " - " + l.getTitulo() + " (" + l.getAutor() + ") - Disponíveis: "
-                            + l.getExemplaresDisponiveis() + "/" + l.getTotalExemplares());
-                } else {
-                    setText("Selecione um livro...");
-                }
-                return this;
-            }
-        });
+        JPanel painelLivro = new JPanel(new BorderLayout(8, 0));
+        painelLivro.setOpaque(false);
+        painelLivro.add(campoLivro, BorderLayout.CENTER);
+        painelLivro.add(botaoSelecionarLivro, BorderLayout.EAST);
+
+        linhaCaixas.setBorder(BorderFactory.createEmptyBorder(0, 15, 0, 15));
+        linhaCaixas.add(UtilidadesTelas.criarCaixa("Usuário", painelUsuario));
+        linhaCaixas.add(UtilidadesTelas.criarCaixa("Livro", painelLivro));
 
         painelEsquerdaBotoes.add(botaoEmprestar);
         botaoEmprestar.addActionListener(this);
@@ -183,7 +173,13 @@ public class TelaEmprestimos extends JFrame implements ActionListener {
         Object origem = e.getSource();
 
         try {
-            if (origem == botaoEmprestar) {
+            if (origem == botaoSelecionarUsuario) {
+                selecionarUsuario();
+
+            } else if (origem == botaoSelecionarLivro) {
+                selecionarLivro();
+
+            } else if (origem == botaoEmprestar) {
                 emprestar();
 
             } else if (origem == botaoDevolver || origem == itemDevolver) {
@@ -196,8 +192,9 @@ public class TelaEmprestimos extends JFrame implements ActionListener {
                 apagar();
 
             } else if (origem == botaoLimpar) {
-                comboUsuario.setSelectedItem(null);
-                comboLivro.setSelectedItem(null);
+                usuarioSelecionado = null;
+                livroSelecionado = null;
+                atualizarCamposSelecao();
                 comboFiltro.setSelectedIndex(0);
                 tabela.clearSelection();
                 recarregar();
@@ -219,30 +216,65 @@ public class TelaEmprestimos extends JFrame implements ActionListener {
     }
 
     private void recarregar() throws PersistenciaException {
-        carregarCombos();
+        atualizarSelecionados();
         atualizarTabela();
     }
 
-    private void carregarCombos() throws PersistenciaException {
-        Usuario usuarioSelecionado = (Usuario) comboUsuario.getSelectedItem();
-        Livro livroSelecionado = (Livro) comboLivro.getSelectedItem();
+    private void selecionarUsuario() throws PersistenciaException {
+        SeletorUsuario seletor = new SeletorUsuario(this);
+        seletor.setVisible(true);
+        if (seletor.getUsuarioSelecionado() != null) {
+            usuarioSelecionado = seletor.getUsuarioSelecionado();
+            atualizarCamposSelecao();
+        }
+    }
 
-        comboUsuario.removeAllItems();
-        comboUsuario.addItem(null);
-        for (Usuario usuario : GerenciadorUsuarios.getUsuarios()) {
-            comboUsuario.addItem(usuario);
-            if (usuarioSelecionado != null && usuario.getId() == usuarioSelecionado.getId()) {
-                comboUsuario.setSelectedItem(usuario);
+    private void selecionarLivro() throws PersistenciaException {
+        SeletorLivro seletor = new SeletorLivro(this);
+        seletor.setVisible(true);
+        if (seletor.getLivroSelecionado() != null) {
+            livroSelecionado = seletor.getLivroSelecionado();
+            atualizarCamposSelecao();
+        }
+    }
+
+    private void atualizarSelecionados() throws PersistenciaException {
+        if (usuarioSelecionado != null) {
+            try {
+                usuarioSelecionado = GerenciadorUsuarios.buscarUsuario(usuarioSelecionado.getId());
+            } catch (RegistroNaoEncontradoException ex) {
+                usuarioSelecionado = null;
             }
         }
-
-        comboLivro.removeAllItems();
-        comboLivro.addItem(null);
-        for (Livro livro : GerenciadorLivros.getLivros()) {
-            comboLivro.addItem(livro);
-            if (livroSelecionado != null && livro.getId() == livroSelecionado.getId()) {
-                comboLivro.setSelectedItem(livro);
+        if (livroSelecionado != null) {
+            try {
+                livroSelecionado = GerenciadorLivros.buscarLivro(livroSelecionado.getId());
+            } catch (RegistroNaoEncontradoException ex) {
+                livroSelecionado = null;
             }
+        }
+        atualizarCamposSelecao();
+    }
+
+    private void atualizarCamposSelecao() {
+        if (usuarioSelecionado == null) {
+            campoUsuario.setText("Selecione um usuário...");
+        } else {
+            String multaTxt = usuarioSelecionado.temMulta()
+                    ? String.format(" | Multa: R$ %.2f", usuarioSelecionado.getMultaPendente())
+                    : "";
+            campoUsuario.setText("Usuário de ID " + usuarioSelecionado.getId()
+                    + " - " + usuarioSelecionado.getNome()
+                    + " (" + usuarioSelecionado.getTipo() + ", "
+                    + usuarioSelecionado.getLimite() + "/" + usuarioSelecionado.getLimiteMaximo() + ")" + multaTxt);
+        }
+
+        if (livroSelecionado == null) {
+            campoLivro.setText("Selecione um livro...");
+        } else {
+            campoLivro.setText("Livro de ID " + livroSelecionado.getId()
+                    + " - " + livroSelecionado.getTitulo()
+                    + " (" + livroSelecionado.getExemplaresDisponiveis() + "/" + livroSelecionado.getTotalExemplares() + " disp.)");
         }
     }
 
@@ -329,13 +361,10 @@ public class TelaEmprestimos extends JFrame implements ActionListener {
     }
 
     private void emprestar() throws PersistenciaException {
-        Usuario usuarioSelecionado = (Usuario) comboUsuario.getSelectedItem();
-        Livro livroSelecionado = (Livro) comboLivro.getSelectedItem();
-
         if (usuarioSelecionado == null || livroSelecionado == null) {
             UtilidadesTelas.mensagemAviso(
                     this,
-                    "Escolha um usuário e um livro para registrar o empréstimo.",
+                    "Selecione um usuário e um livro para registrar o empréstimo.",
                     "Operação não permitida"
             );
             return;
@@ -352,7 +381,7 @@ public class TelaEmprestimos extends JFrame implements ActionListener {
                     "Empréstimo registrado com sucesso!\n\n"
                             + "Usuário: " + usuario.getNome() + " (" + usuario.getTipo() + ")\n"
                             + "Livro: " + livro.getTitulo() + "\n"
-                            + "Devolver até: " + emprestimo.getDataPrevista().format(formatoData) + " (" + LocalDate.now().until(emprestimo.getDataPrevista(), ChronoUnit.DAYS) + " dias)",
+                            + "Devolver até: " + emprestimo.getDataPrevista().format(formatoData),
                     "SUCESSO"
             );
 
@@ -407,13 +436,9 @@ public class TelaEmprestimos extends JFrame implements ActionListener {
             }
 
             try {
-                data = LocalDate.parse(texto.trim(), formatoData);
-            } catch (DateTimeParseException ex) {
-                UtilidadesTelas.mensagemAviso(
-                        this,
-                        "Data inválida. Use o formato dd/mm/aaaa, por exemplo 25/12/2026.",
-                        "Data inválida"
-                );
+                data = Validador.validarData(texto, "Data da devolução");
+            } catch (OperacaoInvalidaException ex) {
+                UtilidadesTelas.mensagemAviso(this, ex.getMessage(), "Data inválida");
                 return;
             }
         }
@@ -578,8 +603,8 @@ public class TelaEmprestimos extends JFrame implements ActionListener {
                     ArrayList<Emprestimo> listaBase;
 
                     if (checkPeriodo.isSelected()) {
-                        LocalDate dataInicio = LocalDate.parse(campoDataInicio.getText().trim(), formatoData);
-                        LocalDate dataFim = LocalDate.parse(campoDataFim.getText().trim(), formatoData);
+                        LocalDate dataInicio = Validador.validarData(campoDataInicio.getText(), "Data inicial");
+                        LocalDate dataFim = Validador.validarData(campoDataFim.getText(), "Data final");
                         listaBase = GerenciadorEmprestimos.buscarPorPeriodo(dataInicio, dataFim);
                     } else {
                         listaBase = GerenciadorEmprestimos.getEmprestimos();
@@ -627,9 +652,7 @@ public class TelaEmprestimos extends JFrame implements ActionListener {
 
                     Exportador.exportar(popup, colunas, linhas, comboSeparador.getSelectedIndex() == 0 ? ";" : ",");
 
-                } catch (DateTimeParseException ex) {
-                    UtilidadesTelas.mensagemAviso(popup, "Data inválida. Use o formato dd/mm/aaaa.", "Data inválida");
-                } catch (IllegalArgumentException ex) {
+                } catch (OperacaoInvalidaException | IllegalArgumentException ex) {
                     UtilidadesTelas.mensagemAviso(popup, ex.getMessage(), "Período inválido");
                 } catch (PersistenciaException ex) {
                     UtilidadesTelas.mensagemErro(popup, "Erro ao Exportar: " + ex.getMessage(), "Erro");
